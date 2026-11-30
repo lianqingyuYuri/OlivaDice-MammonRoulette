@@ -218,7 +218,7 @@ class PropRegistry(Registry[str]):
         """使用道具，使用成功后从使用者手中移除该道具。"""
         prop_cls = self.get(prop_name)
         if prop_cls is not None and prop_cls.apply(msg_event, target):
-            MR.Core.work.GameWork.from_manager(msg_event).remove_prop(user_id, prop_name)
+            MR.Core.work.GameWork.from_event(msg_event).remove_prop(user_id, prop_name)
         return
 
 
@@ -323,7 +323,7 @@ class BotRegistry(Registry[str]):
 
     def action(self, msg_event: MsgEvent) -> None:
         """BOT行动循环。"""
-        game_work = MR.Core.work.GameWork.from_manager(msg_event)
+        game_work = MR.Core.work.GameWork.from_event(msg_event)
         bot_mark = msg_event.msg_format("strMrBotMark")
         while not game_work.flag_over and game_work.flag_bot:
             shooter = game_work.shooter
@@ -361,7 +361,9 @@ class BotRegistry(Registry[str]):
                     MR.Core.registry.propReg.apply(msg_event, action.prop, shooter, target)
                 elif action.type == action.SHOOT:
                     if target == shooter:
-                        game_work.upsert_info(msg_event.msg_format("strMrBotShootSelf", {"tBotMark": bot_mark, "tBotName": bot_name}))
+                        game_work.upsert_info(
+                            msg_event.msg_format("strMrBotShootSelf", {"tBotMark": bot_mark, "tBotName": bot_name})
+                        )
                     else:
                         game_work.upsert_info(
                             msg_event.msg_format(

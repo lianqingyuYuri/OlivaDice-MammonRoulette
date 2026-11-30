@@ -246,7 +246,7 @@ def match_game(plugin_event, Proc, msg_event, groups):
     data = game["data"]
     order = data["order"]
     # region 添加玩家
-    game_work = GameWork.from_manager(msg_event)
+    game_work = GameWork.from_event(msg_event)
     if user_id not in order:
         game_work.join(user_id)
     # endregion
@@ -269,7 +269,7 @@ def join_bot(plugin_event, Proc, msg_event, groups):
     game = msg_event.val["game"]
     if not game or game["start"]:
         return
-    game_work = GameWork.from_manager(msg_event)
+    game_work = GameWork.from_event(msg_event)
     seats = game["seats"]
     mode_name = game["mode"]["name"]
     bot_name = groups[0]
@@ -324,7 +324,7 @@ def exit_game(plugin_event, Proc, msg_event, groups):
 @command.msgRegex("^(吞|开|開)[槍|枪] *(\\d*)$", "[吞,开]枪(目标) //对目标射击, 可用qq号或序号指定目标, 留空默认下一顺位.")
 def shoot(plugin_event, Proc, msg_event, groups):
     user_id = msg_event.user_id
-    game_work = GameWork.from_manager(msg_event)
+    game_work = GameWork.from_event(msg_event)
     if user_id != game_work.shooter:
         msg_reply = msg_event.msg_format("strMrGamblerTurn", {"tGamblerName": game_work.get_name(game_work.shooter)})
         plugin_event.reply(msg_reply)
@@ -346,7 +346,7 @@ def shoot(plugin_event, Proc, msg_event, groups):
 )
 def use_prop(plugin_event, Proc, msg_event, groups):
     user_id = msg_event.user_id
-    game_work = GameWork.from_manager(msg_event)
+    game_work = GameWork.from_event(msg_event)
     # 检查是否是玩家回合
     if user_id != game_work.shooter:
         msg_reply = msg_event.msg_format("strMrGamblerTurn", {"tGamblerName": game_work.get_name()})
@@ -374,7 +374,7 @@ def use_prop(plugin_event, Proc, msg_event, groups):
 @command.msgRegex("^投降$", "投降 //以自杀的形式结束.")
 def surrender(plugin_event, Proc, msg_event, groups):
     user_id = msg_event.user_id
-    game_work = GameWork.from_manager(msg_event)
+    game_work = GameWork.from_event(msg_event)
     game_work.players[user_id]["surrender"] = True
     game_work.dead(user_id, user_id)
     msg_reply = game_work.format_reply()
@@ -387,7 +387,7 @@ def situation(plugin_event, Proc, msg_event, groups):
     game = msg_event.val["game"]
     if not game.get("start"):
         return
-    game_work = GameWork.from_manager(msg_event)
+    game_work = GameWork.from_event(msg_event)
     t_value = {}
     link = msg_event.msg_format("strMrLink")
     # 赌徒

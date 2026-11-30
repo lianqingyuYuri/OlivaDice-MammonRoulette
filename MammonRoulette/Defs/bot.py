@@ -14,7 +14,7 @@ from ..Core.work import GameWork
 
 
 def prop_can_use(msg_event, prop_name, target: str | None = None):
-    game_work = GameWork.from_manager(msg_event)
+    game_work = GameWork.from_event(msg_event)
     if target is None:
         target = game_work.shooter
     target = game_work.get_target(target)
