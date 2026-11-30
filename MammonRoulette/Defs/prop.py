@@ -32,12 +32,12 @@ class 手铐(BaseProp):
 
     @classmethod
     def can_use(cls, msg_event, target):
-        game_work = GameWork.from_manager(msg_event)
+        game_work = GameWork.from_event(msg_event)
         return not game_work.get_effect_data(target, "束缚")
 
     @classmethod
     def apply(cls, msg_event, target):
-        game_work = GameWork.from_manager(msg_event)
+        game_work = GameWork.from_event(msg_event)
         # 默认目标为下一个玩家
         if target == game_work.shooter:
             target = game_work.order[(game_work.order.index(game_work.shooter) + 1) % len(game_work.order)]
@@ -71,12 +71,12 @@ class 锯子(BaseProp):
 
     @classmethod
     def can_use(cls, msg_event, target):
-        game_work = GameWork.from_manager(msg_event)
+        game_work = GameWork.from_event(msg_event)
         return not game_work.get_prop_data(prop_name=cls.name)
 
     @classmethod
     def apply(cls, msg_event, target):
-        game_work = GameWork.from_manager(msg_event)
+        game_work = GameWork.from_event(msg_event)
         if not game_work.get_prop_data(prop_name=cls.name):
             msg_reply = msg_event.msg_format("strMrPropSaw_1")
             game_work.upsert_info(msg_reply)
@@ -91,7 +91,7 @@ class 锯子(BaseProp):
     def on_moment(cls, msg_event, moment, prop_data):
         if moment != "shoot":
             return
-        game_work = GameWork.from_manager(msg_event)
+        game_work = GameWork.from_event(msg_event)
         game_work.tmp["dmg"] += 1
         prop_data["expired"] = True
 
@@ -109,7 +109,7 @@ class 邀请函(BaseProp):
 
     @classmethod
     def apply(cls, msg_event, target):
-        game_work = GameWork.from_manager(msg_event)
+        game_work = GameWork.from_event(msg_event)
         name = game_work.get_name()
         if target == game_work.shooter:
             msg_reply = msg_event.msg_format("strMrPropInvite_1", {"tGamblerName": name})
@@ -136,7 +136,7 @@ class 花生(BaseProp):
 
     @classmethod
     def apply(cls, msg_event, target):
-        game_work = GameWork.from_manager(msg_event)
+        game_work = GameWork.from_event(msg_event)
         msg_reply = msg_event.msg_format("strMrPropPeanut_1", {"tGamblerName": game_work.get_name()})
         game_work.upsert_info(msg_reply)
         game_work.ammo_blank += 1
@@ -156,7 +156,7 @@ class 巧克力(BaseProp):
 
     @classmethod
     def apply(cls, msg_event, target):
-        game_work = GameWork.from_manager(msg_event)
+        game_work = GameWork.from_event(msg_event)
         msg_reply = msg_event.msg_format(
             "strMrPropChocolate_1",
             {"heart": msg_event.msg_format("strMrPropChocolateHeart", flagSplit=True)},
@@ -178,7 +178,7 @@ class 香烟(BaseProp):
 
     @classmethod
     def apply(cls, msg_event, target):
-        game_work = GameWork.from_manager(msg_event)
+        game_work = GameWork.from_event(msg_event)
         if game_work.ammo_blank > 0:
             game_work.ammo_blank -= 1
             bullet = False
@@ -214,7 +214,7 @@ class 红牛(BaseProp):
 
     @classmethod
     def apply(cls, msg_event, target):
-        game_work = GameWork.from_manager(msg_event)
+        game_work = GameWork.from_event(msg_event)
         game_work.tmp["dmg_type"] = cls.name
         game_work.damage(target, -1, game_work.shooter)
         name = game_work.get_name()
@@ -255,12 +255,12 @@ class 放大镜(BaseProp):
 
     @classmethod
     def can_use(cls, msg_event, target):
-        game_work = GameWork.from_manager(msg_event)
+        game_work = GameWork.from_event(msg_event)
         return not game_work.get_prop_data(prop_name=cls.name)
 
     @classmethod
     def apply(cls, msg_event, target):
-        game_work = GameWork.from_manager(msg_event)
+        game_work = GameWork.from_event(msg_event)
         if not game_work.get_prop_data(prop_name=cls.name):
             t_value = {
                 "tGamblerName": game_work.get_name(),
@@ -283,7 +283,7 @@ class 放大镜(BaseProp):
 
     @classmethod
     def on_unregister(cls, msg_event, prop_data):
-        game_work = GameWork.from_manager(msg_event)
+        game_work = GameWork.from_event(msg_event)
         bot_hash = msg_event.bot_hash
         modf_cfg = dictModeCustom[bot_hash][game_work.game["mode"]["name"]]
         game_work.ammo_visible = modf_cfg["modify"]["ammo_visible"]
@@ -292,7 +292,7 @@ class 放大镜(BaseProp):
 
     @classmethod
     def sustain(cls, msg_event, prop_data):
-        game_work = GameWork.from_manager(msg_event)
+        game_work = GameWork.from_event(msg_event)
         game_work.ammo_visible = True
         game_work.bullet_visible = True
 
@@ -314,7 +314,7 @@ class 口红(BaseProp):
 
     @classmethod
     def apply(cls, msg_event, target):
-        game_work = GameWork.from_manager(msg_event)
+        game_work = GameWork.from_event(msg_event)
         props_list = [prop for prop in game_work.players[target]["props"] if prop not in ("口红", "金币")]
         name = game_work.get_name()
         usage = msg_event.msg_format("strMrPropLipstickUsage", flagSplit=True)
@@ -355,7 +355,7 @@ class 扑克(BaseProp):
 
     @classmethod
     def apply(cls, msg_event, target):
-        game_work = GameWork.from_manager(msg_event)
+        game_work = GameWork.from_event(msg_event)
         if random.randint(1, 54) > 2:
             poker = msg_event.msg_format("strMrPropPokerSuits", flagSplit=True) + msg_event.msg_format(
                 "strMrPropPokerRanks", flagSplit=True
@@ -390,7 +390,7 @@ class 扑克(BaseProp):
 
     @classmethod
     def on_unregister(cls, msg_event, prop_data):
-        game_work = GameWork.from_manager(msg_event)
+        game_work = GameWork.from_event(msg_event)
         bot_hash = msg_event.bot_hash
         modf_cfg = dictModeCustom[bot_hash][game_work.game["mode"]["name"]]
         game_work.ammo_visible = modf_cfg["modify"]["ammo_visible"]
@@ -401,7 +401,7 @@ class 扑克(BaseProp):
 
     @classmethod
     def sustain(cls, msg_event, prop_data):
-        game_work = GameWork.from_manager(msg_event)
+        game_work = GameWork.from_event(msg_event)
         game_work.ammo_visible = False
         game_work.bullet_visible = False
         return
@@ -423,7 +423,7 @@ class 转盘(BaseProp):
 
     @classmethod
     def apply(cls, msg_event, target):
-        game_work = GameWork.from_manager(msg_event)
+        game_work = GameWork.from_event(msg_event)
         msg_reply = msg_event.msg_format(
             "strMrPropRoulette_1",
             {"garbled": cls.garbled()},
@@ -459,7 +459,7 @@ class 牛奶(BaseProp):
 
     @classmethod
     def apply(cls, msg_event, target):
-        game_work = GameWork.from_manager(msg_event)
+        game_work = GameWork.from_event(msg_event)
         name = game_work.get_name()
         milk = msg_event.msg_format("strMrPropMilkType", flagSplit=True)
         if target == game_work.shooter:
@@ -500,7 +500,7 @@ class 金币(BaseProp):
         @command.msgRegex(f"^(?:购买|購買) *({'|'.join(prop_list)})$", "[购买,購買](道具名) //使用金币兑换道具.")
         def purchase(plugin_event, Proc, msg_event, groups):
             user_id = msg_event.user_id
-            game_work = GameWork.from_manager(msg_event)
+            game_work = GameWork.from_event(msg_event)
             if user_id != game_work.shooter:
                 msg_reply = msg_event.msg_format(
                     "strMrGamblerTurn",
@@ -552,12 +552,12 @@ class 止疼药(BaseProp):
 
     @classmethod
     def can_use(cls, msg_event, target):
-        game_work = GameWork.from_manager(msg_event)
+        game_work = GameWork.from_event(msg_event)
         return not game_work.get_effect_data(target, "神经麻痹")
 
     @classmethod
     def apply(cls, msg_event, target):
-        game_work = GameWork.from_manager(msg_event)
+        game_work = GameWork.from_event(msg_event)
         if game_work.get_effect_data(target, "神经麻痹"):
             msg_reply = msg_event.msg_format("strMrPropPain_3", {"tGamblerName": game_work.get_name(target)})
             game_work.upsert_info(msg_reply)
@@ -590,7 +590,7 @@ class 烟花(BaseProp):
 
     @classmethod
     def apply(cls, msg_event, target):
-        game_work = GameWork.from_manager(msg_event)
+        game_work = GameWork.from_event(msg_event)
         msg_reply = msg_event.msg_format("strMrPropFirework_1", {"tGamblerName": game_work.get_name(target)})
         game_work.upsert_info(msg_reply)
         prop_data = {"name": cls.name, "data": {"reactivation": 0, "draws": 1}}
@@ -623,14 +623,14 @@ class 烟花(BaseProp):
     def on_moment(cls, msg_event, moment, prop_data):
         if moment != "dead":
             return
-        game_work = GameWork.from_manager(msg_event)
+        game_work = GameWork.from_event(msg_event)
         current_data = game_work.get_prop_data(prop_name=cls.name)[0]
         current_data["data"]["reactivation"] += 1
         current_data["data"]["draws"] += 1
 
     @classmethod
     def explosion(cls, msg_event, order_before):
-        game_work = GameWork.from_manager(msg_event)
+        game_work = GameWork.from_event(msg_event)
         current_data = game_work.get_prop_data(prop_name=cls.name)[0]
         while current_data["data"]["reactivation"] > 0:
             current_data["data"]["reactivation"] -= 1
@@ -655,7 +655,7 @@ class 和你爆了(BaseProp):
 
     @classmethod
     def apply(cls, msg_event, target):
-        game_work = GameWork.from_manager(msg_event)
+        game_work = GameWork.from_event(msg_event)
         t_value = {}
         link = msg_event.msg_format("strMrLink")
         pls_dice = {}

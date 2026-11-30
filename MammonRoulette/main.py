@@ -218,7 +218,7 @@ def unity_reply(plugin_event, Proc, msg_event):
         if game.get("over", False):
             game.clear()
         if game.get("start"):
-            game_work = MR.Core.work.GameWork.from_manager(msg_event)
+            game_work = MR.Core.work.GameWork.from_event(msg_event)
             if game_work.flag_bot:
                 MR.Core.registry.botReg.action(msg_event)
                 msg_reply = game_work.format_reply()

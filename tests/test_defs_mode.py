@@ -3,11 +3,11 @@
 
 import random
 
+from fakes import RandSeq, add_player, build_game, msg_event_for
+
 import MammonRoulette as MR
 from MammonRoulette.Core.work import GameWork
 from MammonRoulette.Defs.mode import generate_helpdoc
-
-from fakes import RandSeq, add_player, build_game, msg_event_for
 
 
 def work_for(mode_name, players, shooter="u1", ammo_live=2, ammo_blank=2, bullet=False):
@@ -24,7 +24,7 @@ def work_for(mode_name, players, shooter="u1", ammo_live=2, ammo_blank=2, bullet
         }
     )
     msg_event = msg_event_for(game)
-    return game, msg_event, GameWork.from_manager(msg_event)
+    return game, msg_event, GameWork.from_event(msg_event)
 
 
 def test_generate_helpdoc_all_fields():

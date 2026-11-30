@@ -97,7 +97,7 @@ class GameWork:
         return self.game["over"]
 
     @classmethod
-    def from_manager(cls, msg_event) -> "GameWork":
+    def from_event(cls, msg_event) -> "GameWork":
         game = msg_event.val["game"]
         data = game["data"]
         props = game["mode"]["props"]
