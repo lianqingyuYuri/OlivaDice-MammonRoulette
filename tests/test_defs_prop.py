@@ -3,10 +3,10 @@
 
 import random
 
+from fakes import FakePluginEvent, RandSeq, add_player, build_game, msg_event_for
+
 from MammonRoulette.Core.registry import command, effectReg, propReg
 from MammonRoulette.Core.work import GameWork
-
-from fakes import FakePluginEvent, RandSeq, add_player, build_game, msg_event_for
 
 
 def prop_work(mode="经典", players=("u1", "u2"), shooter="u1", hp=4, props=None, ammo_live=2, ammo_blank=2, bullet=False):
@@ -25,7 +25,7 @@ def prop_work(mode="经典", players=("u1", "u2"), shooter="u1", hp=4, props=Non
     )
     game["data"]["players"][shooter]["actions"] = 1
     msg_event = msg_event_for(game)
-    return game, msg_event, GameWork.from_manager(msg_event)
+    return game, msg_event, GameWork.from_event(msg_event)
 
 
 def patch_choice(monkeypatch):

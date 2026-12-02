@@ -1,10 +1,10 @@
 # -*- encoding: utf-8 -*-
 """Defs/effect.py 的效果单元测试。"""
 
+from fakes import add_player, build_game, msg_event_for
+
 from MammonRoulette.Core.registry import effectReg
 from MammonRoulette.Core.work import GameWork
-
-from fakes import add_player, build_game, msg_event_for
 
 
 def work_for(players, shooter="u1", hp=4):
@@ -13,7 +13,7 @@ def work_for(players, shooter="u1", hp=4):
         add_player(game, user_id, hp=hp)
     game["data"]["shooter"] = shooter
     msg_event = msg_event_for(game)
-    return game, msg_event, GameWork.from_manager(msg_event)
+    return game, msg_event, GameWork.from_event(msg_event)
 
 
 def test_bind_apply():

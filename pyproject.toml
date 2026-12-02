@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "olivos-plugin-MammonRoulette"
-version = "2.19.0"
+version = "2.20.0"
 description = "權衡風險與收益：是孤注一擲，還是步步爲營? 生死之間唯有膽識與策略並存的惡鬼得以幸存."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -39,7 +39,6 @@ addopts = "--strict-markers"
 
 [tool.coverage.run]
 source = ["MammonRoulette"]
-omit = ["MammonRoulette/GUI.py"]
 branch = true
 relative_files = true
 
@@ -53,7 +52,7 @@ directory = "test-results/html"
 [tool.ruff]
 line-length = 130
 target-version = "py311"
-exclude = ["OlivOS-AmorLib", "MammonRoulette/GUI.py"]
+exclude = ["OlivOS-AmorLib"]
 
 [tool.ruff.lint]
 extend-ignore = ["BLE001", "E203", "I001", "N999", "PLR1711", "RUF010", "SIM102", "UP004", "UP009"]

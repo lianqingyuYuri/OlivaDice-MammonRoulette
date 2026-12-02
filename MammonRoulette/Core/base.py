@@ -255,7 +255,6 @@ class BotAction:
 class BaseBot:
     name: str = ""
     allowed: bool = True
-    modes_allowed: tuple = ()
 
     @classmethod
     def init(cls):

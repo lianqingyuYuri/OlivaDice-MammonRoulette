@@ -3,12 +3,12 @@
 
 import random
 
-import MammonRoulette as MR
 from AmorLib import DataBase
+from fakes import add_player, build_game, msg_event_for
+
+import MammonRoulette as MR
 from MammonRoulette.Core.base import Moment
 from MammonRoulette.Core.work import GameWork
-
-from fakes import add_player, build_game, msg_event_for
 
 
 class RandSeq:
@@ -24,7 +24,7 @@ class RandSeq:
 
 
 def make_work(game, msg_event):
-    return GameWork.from_manager(msg_event)
+    return GameWork.from_event(msg_event)
 
 
 def test_game_work_mirror_properties():
@@ -141,6 +141,28 @@ def test_get_and_remove_prop(monkeypatch):
     assert work.get_prop("u1", "锯子") is None
 
 
+def test_get_prop_allowed_or_in_allow_list(monkeypatch):
+    game = build_game("经典")
+    add_player(game, "u1", hp=4)
+    game["data"]["shooter"] = "u1"
+    game["data"]["players"]["u1"]["props"] = []
+    msg_event = msg_event_for(game)
+    work = make_work(game, msg_event)
+    work.props_pool = ["手铐", "锯子"]
+    work.props_banned = []
+    monkeypatch.setattr(random, "choice", lambda seq: "锯子")
+
+    # allowed=False 且不在 allow list -> 替换
+    monkeypatch.setitem(MR.custom.dictPropCustom["default"]["手铐"], "allowed", False)
+    work.props_allowed = []
+    assert work.get_prop("u1", "手铐") == "锯子"
+
+    # allowed=False 但在 allow list -> 允许使用
+    work.props_allowed = ["手铐"]
+    work.players["u1"]["props"] = []
+    assert work.get_prop("u1", "手铐") == "手铐"
+
+
 def test_register_and_unregister_events():
     game = build_game("经典")
     add_player(game, "u1", hp=4)
@@ -158,7 +180,10 @@ def test_register_and_unregister_events():
 
 def test_join_human_and_bot(roulette_db):
     with DataBase(roulette_db) as db:
-        db.insert("gambler", {"user_id": "u1", "name": "甲", "points": 0, "kills": 0, "suicide": 0, "surrender": 0, "wins": 0, "losses": 0})
+        db.insert(
+            "gambler",
+            {"user_id": "u1", "name": "甲", "points": 0, "kills": 0, "suicide": 0, "surrender": 0, "wins": 0, "losses": 0},
+        )
 
     game = build_game("经典")
     msg_event = msg_event_for(game)

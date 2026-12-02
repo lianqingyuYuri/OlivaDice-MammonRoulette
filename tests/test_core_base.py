@@ -66,9 +66,7 @@ def test_game_state_to_vector_includes_mode_and_players():
     state = GameState(
         pl_self=PlayerView(id="p1", hp=3, actions=1, is_shooter=True),
         mode_name="经典",
-        players=(
-            PlayerView(id="p1", hp=3, actions=1, props=("锯子",), effects=(("束缚", 1),), is_shooter=True),
-        ),
+        players=(PlayerView(id="p1", hp=3, actions=1, props=("锯子",), effects=(("束缚", 1),), is_shooter=True),),
         props_event=({"name": "锯子", "stacks": 2, "user_id": "p1"},),
         shooter="p1",
         order=("p1",),

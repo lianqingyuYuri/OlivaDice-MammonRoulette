@@ -1,12 +1,12 @@
 # -*- encoding: utf-8 -*-
 """Defs/bot.py 的 BOT 决策单元测试。"""
 
+from fakes import add_player, build_game, msg_event_for
+
 from MammonRoulette.Core.base import BaseBot, BotAction
 from MammonRoulette.Core.registry import BotRegistry, botReg, effectReg
 from MammonRoulette.Core.work import GameWork
 from MammonRoulette.Defs.bot import prop_can_use
-
-from fakes import add_player, build_game, msg_event_for
 
 
 def bot_game(props, enemy_hp=4, bullet=1, bullet_visible=True, props_limit=12, with_enemy=True):
@@ -27,7 +27,7 @@ def bot_game(props, enemy_hp=4, bullet=1, bullet_visible=True, props_limit=12, w
     game["data"]["modify"].update({"bullet_visible": bullet_visible, "ammo_visible": True})
     game["mode"]["props"]["limit"] = props_limit
     msg_event = msg_event_for(game)
-    return game, msg_event, GameWork.from_manager(msg_event)
+    return game, msg_event, GameWork.from_event(msg_event)
 
 
 def test_prop_can_use():
@@ -35,6 +35,8 @@ def test_prop_can_use():
     assert prop_can_use(msg_event, "手铐", None) is True
     effectReg.get("束缚").apply(msg_event, "u2", 1)
     assert prop_can_use(msg_event, "手铐", "u2") is False
+
+
 def test_decide_uses_handcuffs():
     _game, msg_event, work = bot_game(["手铐"], enemy_hp=2)
     action = botReg.get("达尔文").decide(msg_event, work.get_state(), {})

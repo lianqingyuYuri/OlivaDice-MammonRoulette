@@ -77,7 +77,7 @@ class CommandRegistry(Registry[MsgEvent]):
 # endregion
 
 
-# region 通用注册
+# region 通用过滤器
 class NameFilter(HandlerFilter[str]):
     """按名称匹配注册类，供模式/道具/效果/BOT注册器共用。"""
 
@@ -111,6 +111,7 @@ class ModeRegistry(Registry[str]):
             mode_cls.init()
             MR.custom.dictModeCustom["default"][mode_name] = {
                 "points": mode_cls.points,
+                "bots_allowed": mode_cls.bots_allowed,
                 "seats": {
                     "default": mode_cls.seats.default,
                     "max": mode_cls.seats.max,
@@ -186,7 +187,7 @@ class PropRegistry(Registry[str]):
                 MR.custom.dictStrCustomNote[field] = note
                 MR.custom.dictStrCustomTemplate["default"][field] = msg
             prop_cls.init()
-            MR.custom.dictPropCustom["default"][prop_name] = {}
+            MR.custom.dictPropCustom["default"][prop_name] = {"allowed": prop_cls.allowed}
             self.attach(prop_cls.name, NameFilter(prop_cls))
             return prop_cls
 
@@ -218,7 +219,7 @@ class PropRegistry(Registry[str]):
         """使用道具，使用成功后从使用者手中移除该道具。"""
         prop_cls = self.get(prop_name)
         if prop_cls is not None and prop_cls.apply(msg_event, target):
-            MR.Core.work.GameWork.from_manager(msg_event).remove_prop(user_id, prop_name)
+            MR.Core.work.GameWork.from_event(msg_event).remove_prop(user_id, prop_name)
         return
 
 
@@ -286,6 +287,7 @@ class BotRegistry(Registry[str]):
 
         def decorator(bot_cls: type[MR.Core.base.BaseBot]):
             bot_cls.init()
+            MR.custom.dictBotCustom["default"][bot_cls.name] = {"allowed": bot_cls.allowed}
             self.attach(bot_cls.name, NameFilter(bot_cls))
             return bot_cls
 
@@ -323,7 +325,7 @@ class BotRegistry(Registry[str]):
 
     def action(self, msg_event: MsgEvent) -> None:
         """BOT行动循环。"""
-        game_work = MR.Core.work.GameWork.from_manager(msg_event)
+        game_work = MR.Core.work.GameWork.from_event(msg_event)
         bot_mark = msg_event.msg_format("strMrBotMark")
         while not game_work.flag_over and game_work.flag_bot:
             shooter = game_work.shooter
@@ -361,7 +363,9 @@ class BotRegistry(Registry[str]):
                     MR.Core.registry.propReg.apply(msg_event, action.prop, shooter, target)
                 elif action.type == action.SHOOT:
                     if target == shooter:
-                        game_work.upsert_info(msg_event.msg_format("strMrBotShootSelf", {"tBotMark": bot_mark, "tBotName": bot_name}))
+                        game_work.upsert_info(
+                            msg_event.msg_format("strMrBotShootSelf", {"tBotMark": bot_mark, "tBotName": bot_name})
+                        )
                     else:
                         game_work.upsert_info(
                             msg_event.msg_format(

@@ -19,14 +19,14 @@ class 束缚(BaseEffect):
 
     @classmethod
     def apply(cls, msg_event, target, stacks):
-        game_work = GameWork.from_manager(msg_event)
+        game_work = GameWork.from_event(msg_event)
         effect_data = {"stacks": 1}
         game_work.register_effect_event(target, cls.name, effect_data)
         return True
 
     @classmethod
     def on_moment(cls, msg_event, moment, target, effect_data):
-        game_work = GameWork.from_manager(msg_event)
+        game_work = GameWork.from_event(msg_event)
         if moment != "switch" or target != game_work.shooter:
             return
         effect_data["expired"] = True
@@ -45,7 +45,7 @@ class 神经麻痹(BaseEffect):
 
     @classmethod
     def apply(cls, msg_event, target, stacks):
-        game_work = GameWork.from_manager(msg_event)
+        game_work = GameWork.from_event(msg_event)
         pl_target = game_work.players[target]
         if cls.name not in pl_target["effects_event"]:
             settle_due = target != game_work.shooter
@@ -58,7 +58,7 @@ class 神经麻痹(BaseEffect):
 
     @classmethod
     def on_moment(cls, msg_event, moment, target, effect_data):
-        game_work = GameWork.from_manager(msg_event)
+        game_work = GameWork.from_event(msg_event)
         pl_target = game_work.players[target]
         if moment == "damage" and target == game_work.tmp["target"] and game_work.tmp["dmg_type"] == "":
             old_stacks = effect_data["stacks"]
