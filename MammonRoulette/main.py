@@ -11,8 +11,17 @@
 import json
 import os
 
-import OlivaDiceCore
-from AmorLib import DataBase, MsgEvent, has_NativeGUI, initCustom, is_windows, loadCustomInto, readCustom, saveCustom
+from AmorLib import (
+    DataBase,
+    MsgEvent,
+    getConsoleSwitchByHash,
+    has_NativeGUI,
+    initCustom,
+    is_windows,
+    readCustom,
+    saveCustom,
+    setConsoleSwitchByBotHash,
+)
 
 import MammonRoulette as MR
 
@@ -81,7 +90,6 @@ class Event(object):
         initCustom(MR, Proc)
         readCustom(MR, Proc)
         saveCustom(MR, Proc)
-        loadCustomInto(MR, Proc)
 
     def save(plugin_event, Proc):  # type: ignore
         with open(MR.config.tmpGameDataPath, "w", encoding="utf-8") as f:
@@ -89,11 +97,10 @@ class Event(object):
 
     def menu(plugin_event, Proc):  # type: ignore
         if plugin_event.data.namespace == "MammonRoulette":  # type: ignore
-            setConsoleSwitchByHash = OlivaDiceCore.console.setConsoleSwitchByHash
             # 全局开关
             if plugin_event.data.event == "MammonRoulette_Menu_main_enabled":  # type: ignore
                 main_enabled = 1 if not unity_enabled("MrMainEnabled") else 0
-                setConsoleSwitchByHash("MrMainEnabled", main_enabled)
+                setConsoleSwitchByBotHash(MR, "unity", "MrMainEnabled", main_enabled)
                 Proc.log(
                     2,
                     "[unity] - [恶魔轮盘] - <MammonRoulette_Menu_main_enabled> - " + str(main_enabled == 1),
@@ -101,7 +108,7 @@ class Event(object):
             # poke开关
             elif plugin_event.data.event == "MammonRoulette_Menu_poke_enabled":  # type: ignore
                 poke_enabled = 1 if not unity_enabled("MrPokeEnabled") else 0
-                setConsoleSwitchByHash("MrPokeEnabled", poke_enabled)
+                setConsoleSwitchByBotHash(MR, "unity", "MrPokeEnabled", poke_enabled)
                 Proc.log(
                     2,
                     "[unity] - [恶魔轮盘] - <MammonRoulette_Menu_poke_enabled> - " + str(poke_enabled == 1),
@@ -141,12 +148,12 @@ class Event(object):
     def group_message(plugin_event, Proc):  # type: ignore
         if not unity_enabled("MrMainEnabled", plugin_event.bot_info.hash):  # type: ignore
             return
-        unity_reply(plugin_event, Proc, MsgEvent(plugin_event))
+        unity_reply(plugin_event, Proc, MsgEvent(MR, plugin_event))
 
     def private_message(plugin_event, Proc):  # type: ignore
         if not unity_enabled("MrMainEnabled", plugin_event.bot_info.hash):  # type: ignore
             return
-        unity_reply(plugin_event, Proc, MsgEvent(plugin_event))
+        unity_reply(plugin_event, Proc, MsgEvent(MR, plugin_event))
 
     def poke(plugin_event, Proc):  # type: ignore
         if not (
@@ -158,7 +165,7 @@ class Event(object):
         plugin_event.data.message = "poke"  # type: ignore
         plugin_event.data.sender = {}  # type: ignore
         plugin_event.data.extend = {}  # type: ignore
-        msg_event = MsgEvent(plugin_event)
+        msg_event = MsgEvent(MR, plugin_event)
         msg_event.group_id = plugin_event.data.group_id  # type: ignore
         msg_event.flags["is_group"] = True
         unity_reply(plugin_event, Proc, msg_event)
@@ -167,10 +174,10 @@ class Event(object):
 
 
 def unity_enabled(switchKey, bot_hash="unity"):
-    unity_switchValue = OlivaDiceCore.console.getConsoleSwitchByHash(switchKey, "unity") == 1
+    unity_switchValue = getConsoleSwitchByHash(MR, switchKey, "unity") == 1
     if bot_hash == "unity":
         return unity_switchValue
-    bot_switchValue = OlivaDiceCore.console.getConsoleSwitchByHash(switchKey, bot_hash) == 1
+    bot_switchValue = getConsoleSwitchByHash(MR, switchKey, bot_hash) == 1
     return unity_switchValue and bot_switchValue
 
 
