@@ -127,6 +127,7 @@ dictStrCustomNote = {
     "strMrBotShootOther": "【BOT受伤】指令 BOT受伤时的显示.",
     "strMrBotUsePropToSelf": "【BOT使用道具】指令 BOT对自己使用道具时的显示.",
     "strMrBotUsePropToOther": "【BOT使用道具】指令 BOT对目标使用道具时的显示.",
+    "strMrBotNotAllowed": "【加入BOT】指令 BOT无法加入指定模式.",
 }
 # 默认回复词
 dictStrCustomTemplate = {
@@ -190,11 +191,12 @@ dictStrCustomTemplate = {
         "strMrGameReplyBelow": "▁▁▁▁▁▁▁▁▁▁▁▁▁▁{tShooter}{tGameAmmo}{tGameNowBullet}",
         "strMrSituationResult": "{tGamblerData}▁▁▁▁▁▁▁▁▁▁▁▁▁▁{tShooter}{tGameAmmo}{tGameNowBullet}{tGameDeadList}",
         "strMrBotMark": "[BOT]",
-        "strMrBotJoin": "{tBotName}降臨{tGameMode}对局[{tSeatsHas}/{tSeatsMax}].",
+        "strMrBotJoin": "{tBotName}降臨{tGameMode}對局[{tSeatsHas}/{tSeatsMax}].",
         "strMrBotShootSelf": "{tBotMark}{tBotName}吞槍.",
         "strMrBotShootOther": "{tBotMark}{tBotName}向{tTargetName}開槍.",
         "strMrBotUsePropToSelf": "{tBotMark}{tBotName}使用{tPropName}.",
         "strMrBotUsePropToOther": "{tBotMark}{tBotName}对{tTargetName}使用{tPropName}.",
+        "strMrBotNotAllowed": "{tBotName}無法降臨{tGameMode}對局.",
     }
 }
 

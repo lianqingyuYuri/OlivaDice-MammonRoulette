@@ -17,7 +17,7 @@ from AmorLib import DataBase
 from . import command, config
 from .Core.registry import botReg, modeReg, propReg
 from .Core.work import GameWork
-from .custom import dictModeCustom
+from .custom import dictBotCustom, dictModeCustom
 
 # --------
 
@@ -273,6 +273,13 @@ def join_bot(plugin_event, Proc, msg_event, groups):
     seats = game["seats"]
     mode_name = game["mode"]["name"]
     bot_name = groups[0]
+    bot_hash = msg_event.bot_hash
+    # BOT 是否被禁用
+    bot_allowed = dictBotCustom[bot_hash][bot_name]["allowed"]
+    bots_allowed = dictModeCustom[bot_hash][mode_name]["bots_allowed"]
+    if not (bot_allowed or bot_name in bots_allowed):
+        plugin_event.reply(msg_event.msg_format("strMrBotNotAllowed", {"tBotName": bot_name, "tGameMode": mode_name}))
+        return
     # region 添加AI
     bot_id = f"bot_{game_work.next_id}"
     game_work.join(bot_id, bot_model=bot_name)

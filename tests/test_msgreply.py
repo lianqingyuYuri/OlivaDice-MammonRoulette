@@ -205,6 +205,30 @@ def test_join_bot_not_full(roulette_db, monkeypatch):
     assert plugin_event.replies
 
 
+def test_join_bot_rejects_disabled_bot(roulette_db, monkeypatch):
+    import MammonRoulette as MR
+
+    game = build_game("经典", seats=3)
+    add_player(game, "u1", hp=4)
+    monkeypatch.setitem(MR.custom.dictBotCustom["default"]["达尔文"], "allowed", False)
+    plugin_event = FakePluginEvent()
+    msgReply.join_bot(plugin_event, None, make_msg_event(game=game, user_id="u1", state="prep"), ("达尔文",))
+    assert not any(pl["bot_model"] == "达尔文" for pl in game["data"]["players"].values())
+    assert plugin_event.replies
+
+
+def test_join_bot_allows_disallowed_bot_in_mode_list(roulette_db, monkeypatch):
+    import MammonRoulette as MR
+
+    game = build_game("经典", seats=3)
+    add_player(game, "u1", hp=4)
+    monkeypatch.setitem(MR.custom.dictBotCustom["default"]["达尔文"], "allowed", False)
+    monkeypatch.setitem(MR.custom.dictModeCustom["default"]["经典"], "bots_allowed", ("达尔文",))
+    plugin_event = FakePluginEvent()
+    msgReply.join_bot(plugin_event, None, make_msg_event(game=game, user_id="u1", state="prep"), ("达尔文",))
+    assert any(pl["bot_model"] == "达尔文" for pl in game["data"]["players"].values())
+
+
 def test_join_game_delegates(roulette_db, monkeypatch):
     monkeypatch.setattr(random, "randint", RandSeq([1, 1, 1]))
     monkeypatch.setattr(random, "shuffle", lambda seq: None)
