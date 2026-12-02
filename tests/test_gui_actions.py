@@ -40,16 +40,6 @@ def read_json(path):
         return json.load(f)
 
 
-class FakeModeEditUI:
-    def __init__(self, **kwargs):
-        self.kwargs = kwargs
-
-    def start(self):
-        self.kwargs["root_class"].save_mode_detail(
-            self.kwargs["mode_name"], self.kwargs["field_key"], str(self.kwargs["current_value"])
-        )
-
-
 class FakeTextDialog:
     def __init__(self, **kwargs):
         self.kwargs = kwargs
@@ -111,8 +101,22 @@ def _set_left_and_detail(ui, kind, value, tags):
     """给 ui 挂上左树与详情树的假对象并选中。"""
     ui.UIObject[f"tree_{kind}"] = FakeTree(values=(value,))
     ui.UIObject[f"tree_{kind}"].select("iid")
-    ui.UIObject[f"tree_{kind}_detail"] = FakeTree(tags=tags)
+    ui.UIObject[f"tree_{kind}_detail"] = FakeTree(values=(value,), tags=tags)
     ui.UIObject[f"tree_{kind}_detail"].select("detail")
+
+
+@pytest.fixture
+def mode_dialog_recorder(monkeypatch):
+    """把 G.TextEditDialog 替换为记录器：记录构造参数，并立即回写「当前值」以模拟保存。"""
+    dialogs = []
+
+    class Recorder(FakeTextDialog):
+        def __init__(self, **kwargs):
+            super().__init__(**kwargs)
+            dialogs.append(self)
+
+    monkeypatch.setattr(G, "TextEditDialog", Recorder)
+    return dialogs
 
 
 # region 配置项
@@ -204,24 +208,45 @@ def test_mode_save_detail_fields(gui):
     assert cfg["modify"]["dmg"] == 2
 
 
-@pytest.mark.parametrize("field_key", ["helpdoc", "points", "bots_allowed", "seats_default", "props_pool", "modify_dmg"])
-def test_tree_mode_edit_dispatch(gui, monkeypatch, field_key):
-    monkeypatch.setattr(G.ConfigUI, "edit_mode_UI", FakeModeEditUI)
+@pytest.mark.parametrize(
+    "field_key,modify,expect",
+    [
+        ("points", "99", "99"),
+        ("bots_allowed", "手铐, 锯子", "手铐, 锯子"),
+        ("seats_default", "3", "3"),
+        ("seats_min", "2", "2"),
+        ("seats_max", "8", "8"),
+        ("props_pool", "手铐, 锯子", "手铐, 锯子"),
+        ("props_allowed", "手铐", "手铐"),
+        ("props_banned", "锯子", "锯子"),
+        ("props_limit", "4", "4"),
+        ("modify_dmg", "2", "2"),
+        ("modify_ammo_visible", "0", False),
+        ("modify_bullet_visible", "1", True),
+    ],
+)
+def test_tree_mode_edit_dispatch(gui, mode_dialog_recorder, field_key, modify, expect):
+    """模式字段编辑统一复用公共 TextEditDialog：按字段提取当前值为对话框初值并支持回写保存。"""
+    gui.save_mode_detail("经典", field_key, modify)
+    before = copy.deepcopy(MR.custom.dictModeCustom["unity"]["经典"])
     _set_left_and_detail(gui, "mode", "经典", (field_key,))
     gui.tree_mode_edit()
-    cfg = MR.custom.dictModeCustom["unity"]["经典"]
-    if field_key == "helpdoc":
-        assert MR.custom.dictHelpDoc["unity"]["恶赌模式 经典"]
-    elif field_key == "points":
-        assert cfg["points"] == MR.custom.dictModeCustom["default"]["经典"]["points"]
-    elif field_key == "bots_allowed":
-        assert list(cfg["bots_allowed"]) == list(MR.custom.dictModeCustom["default"]["经典"]["bots_allowed"])
-    elif field_key == "seats_default":
-        assert cfg["seats"]["default"] == MR.custom.dictModeCustom["default"]["经典"]["seats"]["default"]
-    elif field_key == "props_pool":
-        assert list(cfg["props"]["pool"]) == list(MR.custom.dictModeCustom["default"]["经典"]["props"]["pool"])
-    elif field_key == "modify_dmg":
-        assert cfg["modify"]["dmg"] == MR.custom.dictModeCustom["default"]["经典"]["modify"]["dmg"]
+    assert mode_dialog_recorder, "tree_mode_edit 未创建 TextEditDialog"
+    dialog = mode_dialog_recorder[-1]
+    assert dialog.kwargs["title"] == "修改设置 - 经典"
+    assert dialog.kwargs["root_class"] is gui
+    assert dialog.kwargs["value"] == expect
+    # 对话框把当前值回写保存，配置应保持原样
+    assert MR.custom.dictModeCustom["unity"]["经典"] == before
+
+
+def test_tree_mode_edit_dispatch_helpdoc(gui, mode_dialog_recorder):
+    """helpdoc 字段同样复用 TextEditDialog，初值为当前账号的帮助文档文本。"""
+    _set_left_and_detail(gui, "mode", "经典", ("helpdoc",))
+    gui.tree_mode_edit()
+    assert mode_dialog_recorder
+    dialog = mode_dialog_recorder[-1]
+    assert dialog.kwargs["value"] == MR.custom.dictHelpDoc["unity"]["恶赌模式 经典"]
 
 
 def test_tree_prop_edit_dispatch(gui, monkeypatch):

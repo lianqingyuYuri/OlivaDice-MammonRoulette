@@ -8,8 +8,8 @@
 @Desc      :    恶魔轮盘设置面板
 """
 
-import copy
 import contextlib
+import copy
 import json
 import os
 import tkinter
@@ -18,8 +18,6 @@ from tkinter import filedialog, messagebox, ttk
 
 import OlivaDiceCore
 import OlivaDiceNativeGUI
-
-import MammonRoulette as MR
 from AmorLib import (
     delConsoleSwitchByBotHash,
     delCustomReplyByBotHash,
@@ -34,12 +32,14 @@ from AmorLib import (
     setHelpDocByBotHash,
 )
 
+import MammonRoulette as MR
+
 from . import config
 from .Core.registry import botReg, effectReg, propReg
 from .custom import (
     dictBotCustom,
-    dictConsoleSwitchNote,
     dictConsoleSwitch,
+    dictConsoleSwitchNote,
     dictConsoleSwitchTemplate,
     dictDefsNote,
     dictEffectCustom,
@@ -90,7 +90,7 @@ class TextEditDialog(object):
         self.root_class = root_class
         self.title = title
         self.note = note
-        self.value = '' if value is None else str(value)
+        self.value = "" if value is None else str(value)
         self.on_save = on_save
         self.data = None
         self.UIObject = {}
@@ -99,89 +99,55 @@ class TextEditDialog(object):
         self.UIConfig.update(dictColorContext)
 
     def start(self):
-        self.UIObject['root'] = tkinter.Toplevel(self.root)
-        self.UIObject['root'].title(self.title)
-        self.UIObject['root'].geometry('400x300')
-        self.UIObject['root'].minsize(400, 300)
-        self.UIObject['root'].resizable(
-            width = True,
-            height = True
-        )
-        self.UIObject['root'].grid_rowconfigure(0, weight = 0)
-        self.UIObject['root'].grid_rowconfigure(1, weight = 15)
-        self.UIObject['root'].grid_columnconfigure(0, weight = 15)
-        self.UIObject['root'].configure(bg = self.UIConfig['color_001'])
+        self.UIObject["root"] = tkinter.Toplevel(self.root)
+        self.UIObject["root"].title(self.title)
+        self.UIObject["root"].geometry("400x300")
+        self.UIObject["root"].minsize(400, 300)
+        self.UIObject["root"].resizable(width=True, height=True)
+        self.UIObject["root"].grid_rowconfigure(0, weight=0)
+        self.UIObject["root"].grid_rowconfigure(1, weight=15)
+        self.UIObject["root"].grid_columnconfigure(0, weight=15)
+        self.UIObject["root"].configure(bg=self.UIConfig["color_001"])
 
-        tmp_info = self.note or '无说明'
+        tmp_info = self.note or "无说明"
         tmp_data = self.value
         self.data = tmp_data
 
-        self.UIObject['label_note'] = tkinter.Label(
-            self.UIObject['root'],
-            text = tmp_info,
-            font = ('等线', 12, 'bold')
+        self.UIObject["label_note"] = tkinter.Label(self.UIObject["root"], text=tmp_info, font=("等线", 12, "bold"))
+        self.UIObject["label_note"].configure(
+            bg=self.UIConfig["color_001"], fg=self.UIConfig["color_004"], justify="left", anchor="nw"
         )
-        self.UIObject['label_note'].configure(
-            bg = self.UIConfig['color_001'],
-            fg = self.UIConfig['color_004'],
-            justify = 'left',
-            anchor = 'nw'
+        self.UIObject["label_note"].grid(
+            row=0, column=0, sticky="nsew", rowspan=1, columnspan=1, padx=(15, 15), pady=(15, 0), ipadx=0, ipady=0
         )
-        self.UIObject['label_note'].grid(
-            row = 0,
-            column = 0,
-            sticky = "nsew",
-            rowspan = 1,
-            columnspan = 1,
-            padx = (15, 15),
-            pady = (15, 0),
-            ipadx = 0,
-            ipady = 0
+        self.UIObject["text_edit"] = tkinter.Text(self.UIObject["root"], wrap=tkinter.WORD)
+        self.UIObject["text_edit"].configure(
+            bg=self.UIConfig["color_004"], fg=self.UIConfig["color_005"], bd=0, font=("", 10), padx=4, pady=8
         )
-        self.UIObject['text_edit'] = tkinter.Text(
-            self.UIObject['root'],
-            wrap = tkinter.WORD
+        self.UIObject["text_edit"].grid(
+            row=1, column=0, sticky="nsew", rowspan=1, columnspan=1, padx=(15, 15), pady=(8, 15), ipadx=4, ipady=8
         )
-        self.UIObject['text_edit'].configure(
-            bg = self.UIConfig['color_004'],
-            fg = self.UIConfig['color_005'],
-            bd = 0,
-            font = ('等线', 10),
-            padx = 4,
-            pady = 8
-        )
-        self.UIObject['text_edit'].grid(
-            row = 1,
-            column = 0,
-            sticky = "nsew",
-            rowspan = 1,
-            columnspan = 1,
-            padx = (15, 15),
-            pady = (8, 15),
-            ipadx = 4,
-            ipady = 8
-        )
-        self.UIObject['text_edit'].insert('1.0', tmp_data)
+        self.UIObject["text_edit"].insert("1.0", tmp_data)
 
-        self.UIObject['root'].iconbitmap('./resource/tmp_favoricon.ico')
+        self.UIObject["root"].iconbitmap("./resource/tmp_favoricon.ico")
 
-        self.UIObject['root'].protocol("WM_DELETE_WINDOW", self.quit)
+        self.UIObject["root"].protocol("WM_DELETE_WINDOW", self.quit)
 
-        self.UIObject['root'].mainloop()
+        self.UIObject["root"].mainloop()
 
     def quit(self):
         self.save()
         if self.root_class is not None:
             self.root_class.init_data_total()
-        self.UIObject['root'].destroy()
+        self.UIObject["root"].destroy()
 
     def save(self):
-        tmp_new_str = self.UIObject['text_edit'].get('1.0', tkinter.END)[:-1]
+        tmp_new_str = self.UIObject["text_edit"].get("1.0", tkinter.END)[:-1]
         if tmp_new_str != self.data:
             try:
                 self.on_save(tmp_new_str)
             except Exception as exc:
-                messagebox.showerror('错误', f'保存失败: {exc}', parent=self.UIObject['root'])
+                messagebox.showerror("错误", f"保存失败: {exc}", parent=self.UIObject["root"])
 
 
 class ValueEditDialog(object):
@@ -199,90 +165,57 @@ class ValueEditDialog(object):
         self.UIConfig.update(dictColorContext)
 
     def start(self):
-        self.UIObject['root'] = tkinter.Toplevel(self.root)
-        self.UIObject['root'].title(self.title)
+        self.UIObject["root"] = tkinter.Toplevel(self.root)
+        self.UIObject["root"].title(self.title)
         # self.UIObject['root'].geometry('400x100')
-        self.UIObject['root'].minsize(400, 10)
-        self.UIObject['root'].resizable(
-            width = True,
-            height = False
-        )
-        self.UIObject['root'].grid_rowconfigure(0, weight = 0)
-        self.UIObject['root'].grid_rowconfigure(1, weight = 15)
-        self.UIObject['root'].grid_columnconfigure(0, weight = 15)
-        self.UIObject['root'].configure(bg = self.UIConfig['color_001'])
+        self.UIObject["root"].minsize(400, 10)
+        self.UIObject["root"].resizable(width=True, height=False)
+        self.UIObject["root"].grid_rowconfigure(0, weight=0)
+        self.UIObject["root"].grid_rowconfigure(1, weight=15)
+        self.UIObject["root"].grid_columnconfigure(0, weight=15)
+        self.UIObject["root"].configure(bg=self.UIConfig["color_001"])
 
-        tmp_info = self.note or '无说明'
-        tmp_data = '' if self.value is None else str(self.value)
+        tmp_info = self.note or "无说明"
+        tmp_data = "" if self.value is None else str(self.value)
         self.data = tmp_data
 
-        self.UIObject['label_note'] = tkinter.Label(
-            self.UIObject['root'],
-            text = tmp_info,
-            font = ('等线', 12, 'bold')
+        self.UIObject["label_note"] = tkinter.Label(self.UIObject["root"], text=tmp_info, font=("等线", 12, "bold"))
+        self.UIObject["label_note"].configure(
+            bg=self.UIConfig["color_001"], fg=self.UIConfig["color_004"], justify="left", anchor="nw"
         )
-        self.UIObject['label_note'].configure(
-            bg = self.UIConfig['color_001'],
-            fg = self.UIConfig['color_004'],
-            justify = 'left',
-            anchor = 'nw'
+        self.UIObject["label_note"].grid(
+            row=0, column=0, sticky="nsew", rowspan=1, columnspan=1, padx=(15, 15), pady=(15, 0), ipadx=0, ipady=0
         )
-        self.UIObject['label_note'].grid(
-            row = 0,
-            column = 0,
-            sticky = "nsew",
-            rowspan = 1,
-            columnspan = 1,
-            padx = (15, 15),
-            pady = (15, 0),
-            ipadx = 0,
-            ipady = 0
+        self.UIData["entry_edit_StringVar"] = tkinter.StringVar()
+        self.UIObject["entry_edit"] = tkinter.Entry(self.UIObject["root"], textvariable=self.UIData["entry_edit_StringVar"])
+        self.UIObject["entry_edit"].configure(
+            bg=self.UIConfig["color_006"], fg=self.UIConfig["color_001"], bd=0, font=("等线", 12, "bold"), justify="center"
         )
-        self.UIData['entry_edit_StringVar'] = tkinter.StringVar()
-        self.UIObject['entry_edit'] = tkinter.Entry(
-            self.UIObject['root'],
-            textvariable = self.UIData['entry_edit_StringVar']
+        self.UIObject["entry_edit"].grid(
+            row=1, column=0, sticky="n", rowspan=1, columnspan=1, padx=(15, 15), pady=(8, 15), ipadx=0, ipady=8
         )
-        self.UIObject['entry_edit'].configure(
-            bg = self.UIConfig['color_006'],
-            fg = self.UIConfig['color_001'],
-            bd = 0,
-            font = ('等线', 12, 'bold'),
-            justify = 'center'
-        )
-        self.UIObject['entry_edit'].grid(
-            row = 1,
-            column = 0,
-            sticky = "n",
-            rowspan = 1,
-            columnspan = 1,
-            padx = (15, 15),
-            pady = (8, 15),
-            ipadx = 0,
-            ipady = 8
-        )
-        self.UIData['entry_edit_StringVar'].set(tmp_data)
+        self.UIData["entry_edit_StringVar"].set(tmp_data)
 
-        self.UIObject['root'].iconbitmap('./resource/tmp_favoricon.ico')
+        self.UIObject["root"].iconbitmap("./resource/tmp_favoricon.ico")
 
-        self.UIObject['root'].protocol("WM_DELETE_WINDOW", self.quit)
+        self.UIObject["root"].protocol("WM_DELETE_WINDOW", self.quit)
 
-        self.UIObject['root'].mainloop()
+        self.UIObject["root"].mainloop()
 
     def quit(self):
         if self.save():
             if self.root_class is not None:
                 self.root_class.init_data_total()
-            self.UIObject['root'].destroy()
+            self.UIObject["root"].destroy()
 
     def save(self):
-        tmp_new_str = self.UIData['entry_edit_StringVar'].get().strip()
+        tmp_new_str = self.UIData["entry_edit_StringVar"].get().strip()
         if tmp_new_str != self.data:
             try:
                 new_value = int(tmp_new_str)
                 self.on_save(new_value)
             except Exception as exc:
-                messagebox.showerror('错误', f'保存失败: {exc}', parent=self.UIObject['root'])
+                messagebox.showerror("错误", f"保存失败: {exc}", parent=self.UIObject["root"])
                 return False
         return True
 
@@ -423,15 +356,36 @@ class ConfigUI(object):
         with contextlib.suppress(tkinter.TclError):
             self.UIData["style"].element_create("Plain.Notebook.tab", "from", "default")
         # 调整 Tab 内部布局
-        self.UIData['style'].layout(
-                    "TNotebook.Tab",
-                    [('Plain.Notebook.tab', {'children':
-                        [('Notebook.padding', {'side': 'top', 'children':
-                            [('Notebook.focus', {'side': 'top', 'children':
-                                [('Notebook.label', {'side': 'top', 'sticky': ''})],
-                            'sticky': 'nswe'})],
-                        'sticky': 'nswe'})],
-                    'sticky': 'nswe'})])
+        self.UIData["style"].layout(
+            "TNotebook.Tab",
+            [
+                (
+                    "Plain.Notebook.tab",
+                    {
+                        "children": [
+                            (
+                                "Notebook.padding",
+                                {
+                                    "side": "top",
+                                    "children": [
+                                        (
+                                            "Notebook.focus",
+                                            {
+                                                "side": "top",
+                                                "children": [("Notebook.label", {"side": "top", "sticky": ""})],
+                                                "sticky": "nswe",
+                                            },
+                                        )
+                                    ],
+                                    "sticky": "nswe",
+                                },
+                            )
+                        ],
+                        "sticky": "nswe",
+                    },
+                )
+            ],
+        )
         # 配置 Notebook 整体样式
         self.UIData["style"].configure(
             "TNotebook",
@@ -599,6 +553,7 @@ class ConfigUI(object):
                     break
         self.tree_mode_select()
         # endregion
+
     def _create_button(self, parent, name, text, command, side, padx=(0, 5)):
         self.UIObject[name] = tkinter.Button(
             parent,
@@ -627,6 +582,7 @@ class ConfigUI(object):
         if values:
             return values[0]
         return item.get("text")
+
     # endregion
     # region 首页
     def init_frame_main(self):
@@ -749,24 +705,16 @@ class ConfigUI(object):
     # region 回复词
     def init_frame_str(self):
         """初始化回复词选项卡。"""
-        self.UIObject['frame_str_root'] = tkinter.Frame(self.UIObject['Notebook_root'])
-        self.UIObject['frame_str_root'].configure(relief = tkinter.FLAT)
-        self.UIObject['frame_str_root'].grid(
-            row = 1,
-            column = 0,
-            sticky = "nsew",
-            rowspan = 1,
-            columnspan = 1,
-            padx = (0, 0),
-            pady = (0, 0),
-            ipadx = 0,
-            ipady = 0
+        self.UIObject["frame_str_root"] = tkinter.Frame(self.UIObject["Notebook_root"])
+        self.UIObject["frame_str_root"].configure(relief=tkinter.FLAT)
+        self.UIObject["frame_str_root"].grid(
+            row=1, column=0, sticky="nsew", rowspan=1, columnspan=1, padx=(0, 0), pady=(0, 0), ipadx=0, ipady=0
         )
-        self.UIObject['frame_str_root'].grid_rowconfigure(0, weight = 0)
-        self.UIObject['frame_str_root'].grid_rowconfigure(1, weight = 15)
-        self.UIObject['frame_str_root'].grid_columnconfigure(0, weight = 15)
-        self.UIObject['frame_str_root'].grid_columnconfigure(1, weight = 0)
-        self.UIObject['frame_str_root'].configure(bg = self.UIConfig['color_001'], borderwidth = 0)
+        self.UIObject["frame_str_root"].grid_rowconfigure(0, weight=0)
+        self.UIObject["frame_str_root"].grid_rowconfigure(1, weight=15)
+        self.UIObject["frame_str_root"].grid_columnconfigure(0, weight=15)
+        self.UIObject["frame_str_root"].grid_columnconfigure(1, weight=0)
+        self.UIObject["frame_str_root"].configure(bg=self.UIConfig["color_001"], borderwidth=0)
 
         self.UIObject["tree_str"] = ttk.Treeview(self.UIObject["frame_str_root"])
         self.UIObject["tree_str"]["show"] = "headings"
@@ -821,14 +769,23 @@ class ConfigUI(object):
             pady=(8, 0),
         )
 
-        self._create_button(self.UIObject["button_frame_str"], "button_reset_str", "恢复默认回复", self.reset_str_default, tkinter.LEFT)
-        self._create_button(self.UIObject["button_frame_str"], "button_import_str", "导入回复", self.import_str_config, tkinter.LEFT)
-        self._create_button(self.UIObject["button_frame_str"], "button_export_str", "导出回复", self.export_str_config, tkinter.LEFT)
-        self._create_button(self.UIObject["button_frame_str"], "button_refresh_str", "刷新回复", self.refresh_str_config, tkinter.LEFT)
+        self._create_button(
+            self.UIObject["button_frame_str"], "button_reset_str", "恢复默认回复", self.reset_str_default, tkinter.LEFT
+        )
+        self._create_button(
+            self.UIObject["button_frame_str"], "button_import_str", "导入回复", self.import_str_config, tkinter.LEFT
+        )
+        self._create_button(
+            self.UIObject["button_frame_str"], "button_export_str", "导出回复", self.export_str_config, tkinter.LEFT
+        )
+        self._create_button(
+            self.UIObject["button_frame_str"], "button_refresh_str", "刷新回复", self.refresh_str_config, tkinter.LEFT
+        )
 
         self._create_button(self.UIObject["button_frame_str"], "button_edit_str", "编辑", self.tree_str_edit, tkinter.RIGHT)
-        self._create_button(self.UIObject["button_frame_str"], "button_reset_delete_str", "恢复/删除", self.reset_selected_str, tkinter.RIGHT)
-
+        self._create_button(
+            self.UIObject["button_frame_str"], "button_reset_delete_str", "恢复/删除", self.reset_selected_str, tkinter.RIGHT
+        )
 
     def reload_str_tree(self):
         tree = self.UIObject["tree_str"]
@@ -1042,13 +999,33 @@ class ConfigUI(object):
             pady=(8, 0),
         )
 
-        self._create_button(self.UIObject["button_frame_console"], "button_reset_console", "恢复默认配置", self.reset_console_default, tkinter.LEFT)
-        self._create_button(self.UIObject["button_frame_console"], "button_import_console", "导入配置", self.import_console_config, tkinter.LEFT)
-        self._create_button(self.UIObject["button_frame_console"], "button_export_console", "导出配置", self.export_console_config, tkinter.LEFT)
-        self._create_button(self.UIObject["button_frame_console"], "button_refresh_console", "刷新配置", self.refresh_console_config, tkinter.LEFT)
+        self._create_button(
+            self.UIObject["button_frame_console"],
+            "button_reset_console",
+            "恢复默认配置",
+            self.reset_console_default,
+            tkinter.LEFT,
+        )
+        self._create_button(
+            self.UIObject["button_frame_console"], "button_import_console", "导入配置", self.import_console_config, tkinter.LEFT
+        )
+        self._create_button(
+            self.UIObject["button_frame_console"], "button_export_console", "导出配置", self.export_console_config, tkinter.LEFT
+        )
+        self._create_button(
+            self.UIObject["button_frame_console"], "button_refresh_console", "刷新配置", self.refresh_console_config, tkinter.LEFT
+        )
 
-        self._create_button(self.UIObject["button_frame_console"], "button_edit_console", "编辑", self.tree_console_edit, tkinter.RIGHT)
-        self._create_button(self.UIObject["button_frame_console"], "button_reset_delete_console", "恢复/删除", self.reset_selected_console, tkinter.RIGHT)
+        self._create_button(
+            self.UIObject["button_frame_console"], "button_edit_console", "编辑", self.tree_console_edit, tkinter.RIGHT
+        )
+        self._create_button(
+            self.UIObject["button_frame_console"],
+            "button_reset_delete_console",
+            "恢复/删除",
+            self.reset_selected_console,
+            tkinter.RIGHT,
+        )
 
     def reload_console_tree(self):
         tree = self.UIObject["tree_console"]
@@ -1184,15 +1161,7 @@ class ConfigUI(object):
         self.UIObject["frame_mode_root"] = tkinter.Frame(self.UIObject["Notebook_root"])
         self.UIObject["frame_mode_root"].configure(relief=tkinter.FLAT)
         self.UIObject["frame_mode_root"].grid(
-            row=1,
-            column=0,
-            sticky="nsew",
-            rowspan=1,
-            columnspan=1,
-            padx=(0, 0),
-            pady=(0, 0),
-            ipadx=0,
-            ipady=0
+            row=1, column=0, sticky="nsew", rowspan=1, columnspan=1, padx=(0, 0), pady=(0, 0), ipadx=0, ipady=0
         )
         self.UIObject["frame_mode_root"].grid_rowconfigure(0, weight=1)
         self.UIObject["frame_mode_root"].grid_rowconfigure(1, weight=0)
@@ -1250,13 +1219,23 @@ class ConfigUI(object):
             padx=(15, 15),
             pady=(8, 0),
         )
-        self._create_button(self.UIObject["button_frame_mode"], "button_reset_mode", "恢复默认模式", self.reset_mode_default, tkinter.LEFT)
-        self._create_button(self.UIObject["button_frame_mode"], "button_import_mode", "导入模式", self.import_mode_config, tkinter.LEFT)
-        self._create_button(self.UIObject["button_frame_mode"], "button_export_mode", "导出模式", self.export_mode_config, tkinter.LEFT)
-        self._create_button(self.UIObject["button_frame_mode"], "button_refresh_mode", "刷新模式", self.refresh_mode_config, tkinter.LEFT)
+        self._create_button(
+            self.UIObject["button_frame_mode"], "button_reset_mode", "恢复默认模式", self.reset_mode_default, tkinter.LEFT
+        )
+        self._create_button(
+            self.UIObject["button_frame_mode"], "button_import_mode", "导入模式", self.import_mode_config, tkinter.LEFT
+        )
+        self._create_button(
+            self.UIObject["button_frame_mode"], "button_export_mode", "导出模式", self.export_mode_config, tkinter.LEFT
+        )
+        self._create_button(
+            self.UIObject["button_frame_mode"], "button_refresh_mode", "刷新模式", self.refresh_mode_config, tkinter.LEFT
+        )
 
         self._create_button(self.UIObject["button_frame_mode"], "button_edit_mode", "编辑", self.tree_mode_edit, tkinter.RIGHT)
-        self._create_button(self.UIObject["button_frame_mode"], "button_reset_delete_mode", "恢复/删除", self.reset_selected_mode, tkinter.RIGHT)
+        self._create_button(
+            self.UIObject["button_frame_mode"], "button_reset_delete_mode", "恢复/删除", self.reset_selected_mode, tkinter.RIGHT
+        )
 
     def tree_mode_select(self):
         """模式选择事件"""
@@ -1641,88 +1620,14 @@ class ConfigUI(object):
             elif field_key == "modify_bullet_visible":
                 current_value = bool(modify.get("bullet_visible", 0))
 
-        self.edit_mode_UI(
+        TextEditDialog(
+            root_obj=self.UIObject["root"],
             root_class=self,
-            mode_name=mode_name,
-            field_key=field_key,
-            display_name=display_name,
-            note_text=note_text,
-            current_value=current_value,
-            mode_data=mode_data,
+            title=f"修改设置 - {display_name}",
+            note=note_text,
+            value=current_value,
+            on_save=lambda new_value: self.save_mode_detail(mode_name, field_key, new_value),
         ).start()
-
-    class edit_mode_UI(object):
-        def __init__(
-            self,
-            root_class,
-            mode_name,
-            field_key,
-            display_name,
-            note_text,
-            current_value,
-            mode_data,
-        ):
-            self.root_class = root_class
-            self.mode_name = mode_name
-            self.field_key = field_key
-            self.display_name = display_name
-            self.note_text = note_text
-            self.current_value = current_value
-            self.mode_data = mode_data
-            self.UIObject = {}
-            self.UIConfig = {}
-            self.UIConfig.update(dictColorContext)
-
-        def start(self):
-            self.UIObject["root"] = tkinter.Toplevel(self.root_class.UIObject["root"])
-            self.UIObject["root"].title(f"修改设置 - {self.display_name}")
-            self.UIObject["root"].geometry("400x300")
-            self.UIObject["root"].minsize(400, 300)
-            self.UIObject["root"].resizable(True, True)
-            self.UIObject["root"].grid_rowconfigure(0, weight=0)
-            self.UIObject["root"].grid_rowconfigure(1, weight=15)
-            self.UIObject["root"].grid_columnconfigure(0, weight=15)
-            self.UIObject["root"].configure(bg=self.UIConfig["color_001"])
-
-            # 编辑窗口标签显示说明（note_text），即对应的中文解释
-            label_text = self.note_text if self.note_text else self.display_name
-            label_note = tkinter.Label(
-                self.UIObject["root"],
-                text=label_text,
-                font=("等线", 12, "bold"),
-                bg=self.UIConfig["color_001"],
-                fg=self.UIConfig["color_004"],
-                justify="left",
-                anchor="nw",
-            )
-            label_note.grid(row=0, column=0, sticky="nsew", padx=15, pady=15)
-
-            self.UIObject["text_edit"] = tkinter.Text(
-                self.UIObject["root"],
-                wrap=tkinter.WORD,
-                bg=self.UIConfig["color_004"],
-                fg=self.UIConfig["color_005"],
-                bd=0,
-                font=(None, 10),  # type: ignore
-                padx=4,
-                pady=8,
-            )
-            self.UIObject["text_edit"].grid(row=1, column=0, sticky="nsew", padx=15, pady=(0, 15))
-            self.UIObject["text_edit"].insert("1.0", self.current_value)
-
-            set_window_icon(self.UIObject["root"])
-            self.UIObject["root"].protocol("WM_DELETE_WINDOW", self.quit)
-            self.UIObject["root"].mainloop()
-
-        def quit(self):
-            self.save()
-            self.UIObject["root"].destroy()
-
-        def save(self):
-            new_value = self.UIObject["text_edit"].get("1.0", tkinter.END)
-            new_value = new_value.removesuffix("\n")
-            self.root_class.save_mode_detail(self.mode_name, self.field_key, new_value)
-            self.root_class.init_data_total()
 
     def save_mode_detail(self, mode_name, field_key, new_value):
         """保存模式字段配置"""
@@ -1779,7 +1684,6 @@ class ConfigUI(object):
             json.dump(dictModeCustom[current_hash], f, ensure_ascii=False, indent=4)
 
     # endregion
-
 
     # region 道具
     # 界面
@@ -1846,12 +1750,22 @@ class ConfigUI(object):
             pady=(8, 0),
         )
 
-        self._create_button(self.UIObject["button_frame_prop"], "button_reset_prop", "恢复默认道具", self.reset_prop_default, tkinter.LEFT)
-        self._create_button(self.UIObject["button_frame_prop"], "button_import_prop", "导入道具配置", self.import_prop_config, tkinter.LEFT)
-        self._create_button(self.UIObject["button_frame_prop"], "button_export_prop", "导出道具配置", self.export_prop_config, tkinter.LEFT)
-        self._create_button(self.UIObject["button_frame_prop"], "button_refresh_prop", "刷新道具配置", self.refresh_prop_config, tkinter.LEFT)
+        self._create_button(
+            self.UIObject["button_frame_prop"], "button_reset_prop", "恢复默认道具", self.reset_prop_default, tkinter.LEFT
+        )
+        self._create_button(
+            self.UIObject["button_frame_prop"], "button_import_prop", "导入道具配置", self.import_prop_config, tkinter.LEFT
+        )
+        self._create_button(
+            self.UIObject["button_frame_prop"], "button_export_prop", "导出道具配置", self.export_prop_config, tkinter.LEFT
+        )
+        self._create_button(
+            self.UIObject["button_frame_prop"], "button_refresh_prop", "刷新道具配置", self.refresh_prop_config, tkinter.LEFT
+        )
         self._create_button(self.UIObject["button_frame_prop"], "button_edit_prop", "编辑", self.tree_prop_edit, tkinter.RIGHT)
-        self._create_button(self.UIObject["button_frame_prop"], "button_reset_delete_prop", "恢复/删除", self.reset_selected_prop, tkinter.RIGHT)
+        self._create_button(
+            self.UIObject["button_frame_prop"], "button_reset_delete_prop", "恢复/删除", self.reset_selected_prop, tkinter.RIGHT
+        )
 
     # 数据
     def reload_prop_tree(self):
@@ -2183,12 +2097,32 @@ class ConfigUI(object):
             pady=(8, 0),
         )
 
-        self._create_button(self.UIObject["button_frame_effect"], "button_reset_effect", "恢复默认效果", self.reset_effect_default, tkinter.LEFT)
-        self._create_button(self.UIObject["button_frame_effect"], "button_import_effect", "导入效果配置", self.import_effect_config, tkinter.LEFT)
-        self._create_button(self.UIObject["button_frame_effect"], "button_export_effect", "导出效果配置", self.export_effect_config, tkinter.LEFT)
-        self._create_button(self.UIObject["button_frame_effect"], "button_refresh_effect", "刷新效果配置", self.refresh_effect_config, tkinter.LEFT)
-        self._create_button(self.UIObject["button_frame_effect"], "button_edit_effect", "编辑", self.tree_effect_edit, tkinter.RIGHT)
-        self._create_button(self.UIObject["button_frame_effect"], "button_reset_delete_effect", "恢复/删除", self.reset_selected_effect, tkinter.RIGHT)
+        self._create_button(
+            self.UIObject["button_frame_effect"], "button_reset_effect", "恢复默认效果", self.reset_effect_default, tkinter.LEFT
+        )
+        self._create_button(
+            self.UIObject["button_frame_effect"], "button_import_effect", "导入效果配置", self.import_effect_config, tkinter.LEFT
+        )
+        self._create_button(
+            self.UIObject["button_frame_effect"], "button_export_effect", "导出效果配置", self.export_effect_config, tkinter.LEFT
+        )
+        self._create_button(
+            self.UIObject["button_frame_effect"],
+            "button_refresh_effect",
+            "刷新效果配置",
+            self.refresh_effect_config,
+            tkinter.LEFT,
+        )
+        self._create_button(
+            self.UIObject["button_frame_effect"], "button_edit_effect", "编辑", self.tree_effect_edit, tkinter.RIGHT
+        )
+        self._create_button(
+            self.UIObject["button_frame_effect"],
+            "button_reset_delete_effect",
+            "恢复/删除",
+            self.reset_selected_effect,
+            tkinter.RIGHT,
+        )
 
     # 数据
     def reload_effect_tree(self):
@@ -2492,12 +2426,22 @@ class ConfigUI(object):
             pady=(8, 0),
         )
 
-        self._create_button(self.UIObject["button_frame_bot"], "button_reset_bot", "恢复默认BOT", self.reset_bot_default, tkinter.LEFT)
-        self._create_button(self.UIObject["button_frame_bot"], "button_import_bot", "导入BOT配置", self.import_bot_config, tkinter.LEFT)
-        self._create_button(self.UIObject["button_frame_bot"], "button_export_bot", "导出BOT配置", self.export_bot_config, tkinter.LEFT)
-        self._create_button(self.UIObject["button_frame_bot"], "button_refresh_bot", "刷新BOT配置", self.refresh_bot_config, tkinter.LEFT)
+        self._create_button(
+            self.UIObject["button_frame_bot"], "button_reset_bot", "恢复默认BOT", self.reset_bot_default, tkinter.LEFT
+        )
+        self._create_button(
+            self.UIObject["button_frame_bot"], "button_import_bot", "导入BOT配置", self.import_bot_config, tkinter.LEFT
+        )
+        self._create_button(
+            self.UIObject["button_frame_bot"], "button_export_bot", "导出BOT配置", self.export_bot_config, tkinter.LEFT
+        )
+        self._create_button(
+            self.UIObject["button_frame_bot"], "button_refresh_bot", "刷新BOT配置", self.refresh_bot_config, tkinter.LEFT
+        )
         self._create_button(self.UIObject["button_frame_bot"], "button_edit_bot", "编辑", self.tree_bot_edit, tkinter.RIGHT)
-        self._create_button(self.UIObject["button_frame_bot"], "button_reset_delete_bot", "恢复/删除", self.reset_selected_bot, tkinter.RIGHT)
+        self._create_button(
+            self.UIObject["button_frame_bot"], "button_reset_delete_bot", "恢复/删除", self.reset_selected_bot, tkinter.RIGHT
+        )
 
     # 数据
     def reload_bot_tree(self):
