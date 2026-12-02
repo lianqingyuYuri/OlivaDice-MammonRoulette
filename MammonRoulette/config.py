@@ -14,7 +14,7 @@ import os
 
 from AmorLib import IniConfig, releaseDir
 
-from .custom import dictEffectCustom, dictModeCustom, dictPropCustom
+from .custom import dictBotCustom, dictEffectCustom, dictModeCustom, dictPropCustom
 
 debug = 0
 
@@ -53,6 +53,7 @@ def readConfig(Proc):
         dictModeCustom[hash_this] = copy.deepcopy(dictModeCustom["default"])
         dictPropCustom[hash_this] = copy.deepcopy(dictPropCustom["default"])
         dictEffectCustom[hash_this] = copy.deepcopy(dictEffectCustom["default"])
+        dictBotCustom[hash_this] = copy.deepcopy(dictBotCustom["default"])
         try:
             with open(custom_path + "/customMode.json", "r", encoding="utf-8") as f:
                 customDefs = json.load(f)
@@ -69,6 +70,12 @@ def readConfig(Proc):
             with open(custom_path + "/customEffect.json", "r", encoding="utf-8") as f:
                 customDefs = json.load(f)
                 dictEffectCustom[hash_this].update(customDefs)
+        except:
+            pass
+        try:
+            with open(custom_path + "/customBot.json", "r", encoding="utf-8") as f:
+                customDefs = json.load(f)
+                dictBotCustom[hash_this].update(customDefs)
         except:
             pass
 
@@ -88,3 +95,5 @@ def saveConfig(Proc):
             json.dump(dictPropCustom[hash_this], f, ensure_ascii=False, indent=4)
         with open(custom_path + "/customEffect.json", "w", encoding="utf-8") as f:
             json.dump(dictEffectCustom[hash_this], f, ensure_ascii=False, indent=4)
+        with open(custom_path + "/customBot.json", "w", encoding="utf-8") as f:
+            json.dump(dictBotCustom[hash_this], f, ensure_ascii=False, indent=4)

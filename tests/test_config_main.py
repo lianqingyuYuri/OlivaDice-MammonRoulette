@@ -61,13 +61,11 @@ def test_config_read_merges_custom_json(monkeypatch, tmp_path):
 
 
 def test_main_unity_enabled(monkeypatch):
-    import OlivaDiceCore
-
-    monkeypatch.setattr(OlivaDiceCore.console, "getConsoleSwitchByHash", lambda key, bot_hash: 1)
+    monkeypatch.setattr(main, "getConsoleSwitchByHash", lambda Plugin, key, bot_hash: 1)
     assert main.unity_enabled("MrMainEnabled") is True
     assert main.unity_enabled("MrMainEnabled", "bot1") is True
 
-    monkeypatch.setattr(OlivaDiceCore.console, "getConsoleSwitchByHash", lambda key, bot_hash: 1 if bot_hash == "unity" else 0)
+    monkeypatch.setattr(main, "getConsoleSwitchByHash", lambda Plugin, key, bot_hash: 1 if bot_hash == "unity" else 0)
     assert main.unity_enabled("MrMainEnabled", "bot1") is False
 
 
@@ -86,11 +84,9 @@ def test_main_event_init_pass(monkeypatch):
 
 
 def test_main_menu_main_enabled_and_poke(monkeypatch, tmp_path):
-    import OlivaDiceCore
-
     calls = []
-    monkeypatch.setattr(OlivaDiceCore.console, "getConsoleSwitchByHash", lambda key, bot_hash: 0)
-    monkeypatch.setattr(OlivaDiceCore.console, "setConsoleSwitchByHash", lambda key, value: calls.append((key, value)))
+    monkeypatch.setattr(main, "getConsoleSwitchByHash", lambda Plugin, key, bot_hash: 0)
+    monkeypatch.setattr(main, "setConsoleSwitchByBotHash", lambda Plugin, bot_hash, key, value: calls.append((key, value)))
     proc = FakeProc()
 
     event = SimpleNamespace(
@@ -105,13 +101,11 @@ def test_main_menu_main_enabled_and_poke(monkeypatch, tmp_path):
 
 
 def test_main_menu_debug_and_clear_cache(monkeypatch, tmp_path):
-    import OlivaDiceCore
-
     os.makedirs(tmp_path / "plugin" / "data" / "MammonRoulette", exist_ok=True)
     (tmp_path / "plugin" / "data" / "MammonRoulette" / "config.ini").write_text("", encoding="utf-8")
     game_path = tmp_path / "game.json"
     monkeypatch.setattr(MammonRoulette.config, "tmpGameDataPath", str(game_path))
-    monkeypatch.setattr(OlivaDiceCore.console, "getConsoleSwitchByHash", lambda key, bot_hash: 1)
+    monkeypatch.setattr(main, "getConsoleSwitchByHash", lambda Plugin, key, bot_hash: 1)
     proc = FakeProc()
 
     event = SimpleNamespace(
@@ -128,11 +122,9 @@ def test_main_menu_debug_and_clear_cache(monkeypatch, tmp_path):
 
 
 def test_main_menu_config_reload(monkeypatch, tmp_path):
-    import OlivaDiceCore
-
     os.makedirs(tmp_path / "plugin" / "data" / "MammonRoulette", exist_ok=True)
     (tmp_path / "plugin" / "data" / "MammonRoulette" / "config.ini").write_text("", encoding="utf-8")
-    monkeypatch.setattr(OlivaDiceCore.console, "getConsoleSwitchByHash", lambda key, bot_hash: 1)
+    monkeypatch.setattr(main, "getConsoleSwitchByHash", lambda Plugin, key, bot_hash: 1)
     proc = FakeProc(["unity"])
     event = SimpleNamespace(
         data=SimpleNamespace(namespace="MammonRoulette", event="MammonRoulette_Menu_config_reload")
@@ -312,7 +304,6 @@ def test_event_init_after_loads_existing_game_data(monkeypatch, tmp_path):
     monkeypatch.setattr(main, "initCustom", lambda *a: None)
     monkeypatch.setattr(main, "readCustom", lambda *a: None)
     monkeypatch.setattr(main, "saveCustom", lambda *a: None)
-    monkeypatch.setattr(main, "loadCustomInto", lambda *a: None)
 
     created = []
 
@@ -346,7 +337,6 @@ def test_event_init_after_creates_missing_file(monkeypatch, tmp_path):
     monkeypatch.setattr(main, "initCustom", lambda *a: None)
     monkeypatch.setattr(main, "readCustom", lambda *a: None)
     monkeypatch.setattr(main, "saveCustom", lambda *a: None)
-    monkeypatch.setattr(main, "loadCustomInto", lambda *a: None)
 
     class FakeDB:
         def __init__(self, path):
@@ -379,7 +369,6 @@ def test_event_init_after_load_error(monkeypatch, tmp_path):
     monkeypatch.setattr(main, "initCustom", lambda *a: None)
     monkeypatch.setattr(main, "readCustom", lambda *a: None)
     monkeypatch.setattr(main, "saveCustom", lambda *a: None)
-    monkeypatch.setattr(main, "loadCustomInto", lambda *a: None)
 
     class FakeDB:
         def __init__(self, path):
@@ -403,7 +392,7 @@ def test_event_init_after_load_error(monkeypatch, tmp_path):
 def test_event_group_and_private_message_wiring(monkeypatch):
     monkeypatch.setattr(main, "unity_enabled", lambda *a, **k: True)
     calls = []
-    monkeypatch.setattr(main, "MsgEvent", lambda event: "MSG")
+    monkeypatch.setattr(main, "MsgEvent", lambda *a: "MSG")
     monkeypatch.setattr(main, "unity_reply", lambda plugin_event, proc, msg_event: calls.append(msg_event))
     event = SimpleNamespace(bot_info=SimpleNamespace(hash="bot"))
     main.Event.group_message(event, None)
@@ -430,7 +419,7 @@ def test_event_poke_wiring(monkeypatch):
             self.group_id = None
             self.flags = {}
 
-    monkeypatch.setattr(main, "MsgEvent", lambda event: FakeMsg())
+    monkeypatch.setattr(main, "MsgEvent", lambda *a: FakeMsg())
     monkeypatch.setattr(main, "unity_reply", lambda plugin_event, proc, msg_event: calls.append(msg_event))
     event = SimpleNamespace(
         bot_info=SimpleNamespace(hash="bot"),
@@ -444,7 +433,7 @@ def test_event_poke_wiring(monkeypatch):
 
 def test_event_menu_namespace_mismatch(monkeypatch):
     calls = []
-    monkeypatch.setattr(main.OlivaDiceCore.console, "setConsoleSwitchByHash", lambda *a: calls.append(a))
+    monkeypatch.setattr(main, "setConsoleSwitchByBotHash", lambda *a: calls.append(a))
     event = SimpleNamespace(data=SimpleNamespace(namespace="Other", event="MammonRoulette_Menu_main_enabled"))
     main.Event.menu(event, FakeProc())
     assert calls == []

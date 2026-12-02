@@ -77,7 +77,7 @@ class CommandRegistry(Registry[MsgEvent]):
 # endregion
 
 
-# region 通用注册
+# region 通用过滤器
 class NameFilter(HandlerFilter[str]):
     """按名称匹配注册类，供模式/道具/效果/BOT注册器共用。"""
 
@@ -111,6 +111,7 @@ class ModeRegistry(Registry[str]):
             mode_cls.init()
             MR.custom.dictModeCustom["default"][mode_name] = {
                 "points": mode_cls.points,
+                "bots_allowed": mode_cls.bots_allowed,
                 "seats": {
                     "default": mode_cls.seats.default,
                     "max": mode_cls.seats.max,
@@ -186,7 +187,7 @@ class PropRegistry(Registry[str]):
                 MR.custom.dictStrCustomNote[field] = note
                 MR.custom.dictStrCustomTemplate["default"][field] = msg
             prop_cls.init()
-            MR.custom.dictPropCustom["default"][prop_name] = {}
+            MR.custom.dictPropCustom["default"][prop_name] = {"allowed": prop_cls.allowed}
             self.attach(prop_cls.name, NameFilter(prop_cls))
             return prop_cls
 
@@ -286,6 +287,7 @@ class BotRegistry(Registry[str]):
 
         def decorator(bot_cls: type[MR.Core.base.BaseBot]):
             bot_cls.init()
+            MR.custom.dictBotCustom["default"][bot_cls.name] = {"allowed": bot_cls.allowed}
             self.attach(bot_cls.name, NameFilter(bot_cls))
             return bot_cls
 

@@ -232,18 +232,24 @@ dictConsoleSwitchTemplate = {
 dictModeCustom = {"default": {}}
 dictPropCustom = {"default": {}}
 dictEffectCustom = {"default": {}}
+dictBotCustom = {"default": {}}
 dictDefsNote = {
-    "strModeHelpdoc": "模式简介",
-    "strModePoints": "赏金",
-    "strModeSeatsDefault": "默认玩家数",
-    "strModeSeatsMax": "最大玩家数",
-    "strModeSeatsMin": "最小玩家数",
-    "strModePropsPool": "道具池",
-    "strModePropsLimit": "道具上限",
-    "strModePropsAllow": "许可列表",
-    "strModePropsBanned": "禁用列表",
-    "strModeModifyDmg": "伤害修改",
-    "strModeModifyAmmoShow": "弹药显示",
-    "strModeModifyBulletShow": "子弹显示",
+    "defModeHelpdoc": "帮助文档",
+    "defModePoints": "赏金",
+    "defModeSeatsDefault": "默认玩家数",
+    "defModeSeatsMax": "最大玩家数",
+    "defModeSeatsMin": "最小玩家数",
+    "defModePropsPool": "道具池",
+    "defModePropsLimit": "道具上限",
+    "defModePropsAllow": "许可列表",
+    "defModePropsBanned": "禁用列表",
+    "defModeModifyDmg": "伤害修改",
+    "defModeModifyAmmoVisible": "弹药可见",
+    "defModeModifyBulletVisible": "子弹可见",
+    "defModeBotsAllowed": "BOT白名单",
+    "defPropHelpdoc": "帮助文档",
+    "defPropAllowed": "名单策略",
+    "defEffectHelpdoc": "帮助文档",
+    "defBotAllowed": "名单策略",
 }
 # endregion

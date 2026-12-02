@@ -330,9 +330,14 @@ class GameWork:
     # region 道具
     def get_prop(self, user_id, prop):
         pl_props = self.players[user_id]["props"]
+        prop_allowed = (
+            MR.custom.dictPropCustom.get(self.msg_event.bot_hash, {})
+            .get(prop, {})
+            .get("allowed", MR.Core.registry.propReg.get(prop).allowed)
+        )
         if self.props_limit > 0 and len(pl_props) >= self.props_limit:
             return None
-        elif prop in self.props_banned or not MR.Core.registry.propReg.get(prop).allowed and prop not in self.props_allowed:
+        elif prop in self.props_banned or not prop_allowed and prop not in self.props_allowed:
             prop = random.choice(self.props_pool)
         pl_props.append(prop)
         return prop
