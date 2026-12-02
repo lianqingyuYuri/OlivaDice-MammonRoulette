@@ -48,7 +48,7 @@ jobs:
       COVERAGE_FILE: test-results/.coverage
       OLIVOS_SOURCE: ${{ github.workspace }}/.ci/OlivOS
       PYSTRAY_BACKEND: dummy
-      PYTHONPATH: ${{ github.workspace }}/OlivOS-AmorLib:${{ github.workspace }}/.ci:${{ github.workspace }}/.ci/OlivaDiceCore
+      PYTHONPATH: ${{ github.workspace }}/OlivOS-AmorLib:${{ github.workspace }}/.ci:${{ github.workspace }}/.ci/OlivaDiceCore:${{ github.workspace }}/.ci/OlivaDiceNativeGUI
     steps:
       - name: Checkout plugin
         uses: actions/checkout@v4
@@ -66,6 +66,12 @@ jobs:
           repository: OlivOS-Team/OlivaDiceCore
           ref: main
           path: .ci/OlivaDiceCore
+      - name: Checkout OlivaDiceNativeGUI
+        uses: actions/checkout@v4
+        with:
+          repository: OlivOS-Team/OlivaDiceNativeGUI
+          ref: main
+          path: .ci/OlivaDiceNativeGUI
       - name: Setup Python
         uses: actions/setup-python@v6
         with:
