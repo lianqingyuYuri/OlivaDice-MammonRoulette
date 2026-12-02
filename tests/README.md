@@ -43,10 +43,10 @@ python -m pytest tests `
 
 HTML 入口为 `test-results/html/index.html`，可查看每个文件已执行/未执行的语句与缺失分支。
 XML 供覆盖率工具读取，JSON 用于统计，JUnit XML 提供通过、失败、错误和跳过数量。
-统计范围为整个 `MammonRoulette/` 包（含 `GUI.py`）。
+统计范围为整个 `MammonRoulette/`。
 
-2026-12-03 本地基线（Windows、Python 3.11）：**210 项通过，0 项失败**。
-综合覆盖率 **83.09%**（含 `GUI.py`，`GUI.py` 单文件覆盖率为 64.08%）。
+2026-12-03 本地基线（Windows、Python 3.11）：**217 项通过，0 项失败**。
+综合覆盖率 **84.95%**。
 该数字也不是 CI 的远端执行结果。
 
 当前先建立真实基线，不设置未经评估的全仓库百分比门槛。后续优先用“先补失败的回归测试、
