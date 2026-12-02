@@ -9,6 +9,7 @@
 """
 
 import copy
+import contextlib
 import json
 import os
 import tkinter
@@ -79,10 +80,8 @@ def flatten_text(value):
 
 def set_window_icon(window):
     """设置窗口图标，图标缺失时静默跳过。"""
-    try:
+    with contextlib.suppress(Exception):
         window.iconbitmap("./resource/tmp_favoricon.ico")
-    except Exception:
-        pass
 
 
 class TextEditDialog(object):
@@ -182,7 +181,7 @@ class TextEditDialog(object):
             try:
                 self.on_save(tmp_new_str)
             except Exception as exc:
-                messagebox.showerror('错误', '保存失败: %s' % exc, parent = self.UIObject['root'])
+                messagebox.showerror('错误', f'保存失败: {exc}', parent=self.UIObject['root'])
 
 
 class ValueEditDialog(object):
@@ -283,7 +282,7 @@ class ValueEditDialog(object):
                 new_value = int(tmp_new_str)
                 self.on_save(new_value)
             except Exception as exc:
-                messagebox.showerror('错误', '保存失败: %s' % exc, parent = self.UIObject['root'])
+                messagebox.showerror('错误', f'保存失败: {exc}', parent=self.UIObject['root'])
                 return False
         return True
 
@@ -374,9 +373,9 @@ class ConfigUI(object):
         self.UIData["hash_list"] = [self.UIData["hash_default_key"]]
 
         for hash_this in OlivaDiceNativeGUI.load.dictBotInfo:
-            key_info = "%s | %s" % (
-                OlivaDiceNativeGUI.load.dictBotInfo[hash_this].platform["platform"],
-                OlivaDiceNativeGUI.load.dictBotInfo[hash_this].id,
+            key_info = (
+                f"{OlivaDiceNativeGUI.load.dictBotInfo[hash_this].platform['platform']} | "
+                f"{OlivaDiceNativeGUI.load.dictBotInfo[hash_this].id}"
             )
             self.UIData["hash_list"].append(key_info)
             self.UIData["hash_find"][key_info] = hash_this
@@ -421,10 +420,8 @@ class ConfigUI(object):
         """初始化 Notebook 容器"""
         self.UIData["style"] = ttk.Style(self.UIObject["root"])
         # 创建自定义元素
-        try:
+        with contextlib.suppress(tkinter.TclError):
             self.UIData["style"].element_create("Plain.Notebook.tab", "from", "default")
-        except:
-            pass
         # 调整 Tab 内部布局
         self.UIData['style'].layout(
                     "TNotebook.Tab",
@@ -550,7 +547,7 @@ class ConfigUI(object):
                 state = tkinter.DISABLED if is_global_mode else tkinter.NORMAL
                 self.UIObject[button_name].config(state=state)
         # 更新在线人数
-        self.UIData["onlineStatus_Label_root_StringVar"].set("当前在线: %s" % OlivaDiceNativeGUI.load.onlineAPICount)
+        self.UIData["onlineStatus_Label_root_StringVar"].set(f"当前在线: {OlivaDiceNativeGUI.load.onlineAPICount}")
 
         # region 回复词数据
         self.reload_str_tree()
@@ -648,13 +645,10 @@ class ConfigUI(object):
         # ---------- Bot 信息 ----------
         self.UIObject["label_bot_info"] = tkinter.Label(
             self.UIObject["frame_main_root"],
-            text="\n".join(
-                [
-                    OlivaDiceCore.data.bot_info,
-                    "",
-                    "世界是属于每一个人的。要创造一个充满逻辑并尊重每一个人的世界。",
-                    "                                        ——《Новый Элемент Расселения》A.D.1960 Москва",
-                ]
+            text=(
+                f"{OlivaDiceCore.data.bot_info}\n"
+                "\n世界是属于每一个人的。要创造一个充满逻辑并尊重每一个人的世界。\n"
+                "                                        ——《Новый Элемент Расселения》A.D.1960 Москва"
             ),
         )
         self.UIObject["label_bot_info"].configure(
@@ -915,7 +909,7 @@ class ConfigUI(object):
             with open(file_path, "r", encoding="utf-8") as f:
                 import_data = json.load(f)
             if not isinstance(import_data, dict):
-                raise ValueError("配置文件格式不正确，必须是一个JSON对象")
+                raise TypeError("配置文件格式不正确，必须是一个JSON对象")
             if not messagebox.askyesno("确认导入", "确定要导入回复词配置吗？", parent=self.UIObject["root"]):
                 return
             hash_selection = self.UIData["hash_now"]
@@ -1136,7 +1130,7 @@ class ConfigUI(object):
             with open(file_path, "r", encoding="utf-8") as f:
                 import_data = json.load(f)
             if not isinstance(import_data, dict):
-                raise ValueError("配置文件格式不正确，必须是一个JSON对象")
+                raise TypeError("配置文件格式不正确，必须是一个JSON对象")
             if not messagebox.askyesno("确认导入", "确定要导入配置项吗？", parent=self.UIObject["root"]):
                 return
             hash_selection = self.UIData["hash_now"]
@@ -1411,7 +1405,7 @@ class ConfigUI(object):
             with open(file_path, "r", encoding="utf-8") as f:
                 import_data = json.load(f)
             if not isinstance(import_data, dict):
-                raise ValueError("配置文件格式不正确，必须是一个JSON文件")
+                raise TypeError("配置文件格式不正确，必须是一个JSON文件")
             if not messagebox.askyesno(
                 "确认导入",
                 "确定要导入模式配置吗？这将覆盖当前账号的所有模式配置。",
@@ -1681,7 +1675,7 @@ class ConfigUI(object):
 
         def start(self):
             self.UIObject["root"] = tkinter.Toplevel(self.root_class.UIObject["root"])
-            self.UIObject["root"].title("修改设置 - %s" % self.display_name)
+            self.UIObject["root"].title(f"修改设置 - {self.display_name}")
             self.UIObject["root"].geometry("400x300")
             self.UIObject["root"].minsize(400, 300)
             self.UIObject["root"].resizable(True, True)
@@ -2072,7 +2066,7 @@ class ConfigUI(object):
             with open(file_path, "r", encoding="utf-8") as f:
                 import_data = json.load(f)
             if not isinstance(import_data, dict):
-                raise ValueError("配置文件格式不正确，必须是一个JSON对象")
+                raise TypeError("配置文件格式不正确，必须是一个JSON对象")
             if not messagebox.askyesno("确认导入", "确定要导入道具配置吗？", parent=self.UIObject["root"]):
                 return
             hash_selection = self.UIData["hash_now"]
@@ -2380,7 +2374,7 @@ class ConfigUI(object):
             with open(file_path, "r", encoding="utf-8") as f:
                 import_data = json.load(f)
             if not isinstance(import_data, dict):
-                raise ValueError("配置文件格式不正确，必须是一个JSON对象")
+                raise TypeError("配置文件格式不正确，必须是一个JSON对象")
             if not messagebox.askyesno("确认导入", "确定要导入效果配置吗？", parent=self.UIObject["root"]):
                 return
             hash_selection = self.UIData["hash_now"]
@@ -2681,7 +2675,7 @@ class ConfigUI(object):
             with open(file_path, "r", encoding="utf-8") as f:
                 import_data = json.load(f)
             if not isinstance(import_data, dict):
-                raise ValueError("配置文件格式不正确，必须是一个JSON对象")
+                raise TypeError("配置文件格式不正确，必须是一个JSON对象")
             if not messagebox.askyesno("确认导入", "确定要导入BOT配置吗？", parent=self.UIObject["root"]):
                 return
             hash_selection = self.UIData["hash_now"]

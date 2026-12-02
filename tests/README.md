@@ -7,10 +7,11 @@
 
 ## 运行
 
-要求 Python 3.11。插件导入依赖 `OlivOS`、`OlivaDiceCore` 与 `AmorLib`：
+要求 Python 3.11、`pytest`（覆盖率另需 `pytest-cov`）。插件导入依赖 `OlivOS`、
+`OlivaDiceCore` 与 `AmorLib`，均由 `conftest.py` 解析到 `sys.path`：
 
-- `OlivOS`：通过 `OLIVOS_SOURCE` 指定其父目录，或 checkout 到 `.ci/OlivOS`；
-- `OlivaDiceCore`：通过 `OLIVADICECORE_SOURCE` 指定其父目录，或 checkout 到 `.ci/OlivaDiceCore`；
+- `OlivOS`：`OLIVOS_SOURCE`，或 `.ci/OlivOS`，或同级目录 `../OlivOS`；
+- `OlivaDiceCore`：`OLIVADICECORE_SOURCE`，或 `.ci/OlivaDiceCore`，或同级目录 `../OlivaDice`；
 - `AmorLib`：仓库内子模块，`git submodule update --init --recursive`。
 
 本地运行：
@@ -18,12 +19,12 @@
 ```powershell
 git submodule update --init --recursive
 
-python -m pip install '.[test]'
+python -m pip install pytest pytest-cov
 python -m pytest tests -q
 ```
 
 测试会把当前工作目录切到临时目录，写入测试临时目录和临时 SQLite 数据库，不会污染仓库或本机
-插件数据。GUI 用例不在本目录维护；`MammonRoulette/GUI.py` 也不计入覆盖率。
+插件数据。
 
 ## 覆盖率
 
@@ -42,12 +43,11 @@ python -m pytest tests `
 
 HTML 入口为 `test-results/html/index.html`，可查看每个文件已执行/未执行的语句与缺失分支。
 XML 供覆盖率工具读取，JSON 用于统计，JUnit XML 提供通过、失败、错误和跳过数量。
-统计范围为整个 `MammonRoulette/` 包，排除 `GUI.py`（见 `pyproject.toml` 的
-`[tool.coverage.run]` 配置）。
+统计范围为整个 `MammonRoulette/` 包（含 `GUI.py`）。
 
-2026-11-27 本地基线（Windows、Python 3.11）：**172 项通过，0 项失败**。
-语句覆盖率 **100%**（1973/1973），分支覆盖率 **95.07%**（521/548），
-综合覆盖率 **98.93%**。该数字不含 GUI，也不是 CI 的远端执行结果。
+2026-12-03 本地基线（Windows、Python 3.11）：**210 项通过，0 项失败**。
+综合覆盖率 **83.09%**（含 `GUI.py`，`GUI.py` 单文件覆盖率为 64.08%）。
+该数字也不是 CI 的远端执行结果。
 
 当前先建立真实基线，不设置未经评估的全仓库百分比门槛。后续优先用“先补失败的回归测试、
 再修复”的方式推进，避免单纯用导入、常量断言或扩大排除项抬高数字。

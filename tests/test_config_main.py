@@ -50,14 +50,14 @@ def test_config_read_merges_custom_json(monkeypatch, tmp_path):
     config_file.write_text("", encoding="utf-8")
     custom_dir = tmp_path / "plugin" / "data" / "MammonRoulette" / "unity"
     os.makedirs(custom_dir, exist_ok=True)
-    (custom_dir / "customMode.json").write_text(
-        json.dumps({"经典": {"points": 999}}), encoding="utf-8"
-    )
+    (custom_dir / "customMode.json").write_text(json.dumps({"经典": {"points": 999}}), encoding="utf-8")
     (custom_dir / "customProp.json").write_text(json.dumps({}), encoding="utf-8")
     (custom_dir / "customEffect.json").write_text(json.dumps({}), encoding="utf-8")
+    (custom_dir / "customBot.json").write_text(json.dumps({"达尔文": {"allowed": False}}), encoding="utf-8")
     proc = FakeProc(["unity"])
     config.readConfig(proc)
     assert MammonRoulette.custom.dictModeCustom["unity"]["经典"]["points"] == 999
+    assert MammonRoulette.custom.dictBotCustom["unity"]["达尔文"]["allowed"] is False
 
 
 def test_main_unity_enabled(monkeypatch):
@@ -89,9 +89,7 @@ def test_main_menu_main_enabled_and_poke(monkeypatch, tmp_path):
     monkeypatch.setattr(main, "setConsoleSwitchByBotHash", lambda Plugin, bot_hash, key, value: calls.append((key, value)))
     proc = FakeProc()
 
-    event = SimpleNamespace(
-        data=SimpleNamespace(namespace="MammonRoulette", event="MammonRoulette_Menu_main_enabled")
-    )
+    event = SimpleNamespace(data=SimpleNamespace(namespace="MammonRoulette", event="MammonRoulette_Menu_main_enabled"))
     main.Event.menu(event, proc)
     assert ("MrMainEnabled", 1) in calls
 
@@ -108,9 +106,7 @@ def test_main_menu_debug_and_clear_cache(monkeypatch, tmp_path):
     monkeypatch.setattr(main, "getConsoleSwitchByHash", lambda Plugin, key, bot_hash: 1)
     proc = FakeProc()
 
-    event = SimpleNamespace(
-        data=SimpleNamespace(namespace="MammonRoulette", event="MammonRoulette_Menu_debug")
-    )
+    event = SimpleNamespace(data=SimpleNamespace(namespace="MammonRoulette", event="MammonRoulette_Menu_debug"))
     MammonRoulette.config.debug = 0
     main.Event.menu(event, proc)
     assert MammonRoulette.config.debug == 1
@@ -126,9 +122,7 @@ def test_main_menu_config_reload(monkeypatch, tmp_path):
     (tmp_path / "plugin" / "data" / "MammonRoulette" / "config.ini").write_text("", encoding="utf-8")
     monkeypatch.setattr(main, "getConsoleSwitchByHash", lambda Plugin, key, bot_hash: 1)
     proc = FakeProc(["unity"])
-    event = SimpleNamespace(
-        data=SimpleNamespace(namespace="MammonRoulette", event="MammonRoulette_Menu_config_reload")
-    )
+    event = SimpleNamespace(data=SimpleNamespace(namespace="MammonRoulette", event="MammonRoulette_Menu_config_reload"))
     main.Event.menu(event, proc)
     assert any("重加载" in str(log) for _, log in proc.logs)
 

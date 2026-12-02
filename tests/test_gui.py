@@ -1,14 +1,19 @@
 # -*- encoding: utf-8 -*-
 """GUI 层功能性测试：验证数据读写逻辑，不依赖真实显示。"""
 
+import copy
 import json
 import os
-import copy
 
 import pytest
 
 import MammonRoulette as MR
 import MammonRoulette.GUI as G
+
+
+def read_json(path):
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
 
 
 @pytest.fixture
@@ -41,7 +46,7 @@ def test_save_str_detail(gui):
     assert MR.custom.dictStrCustomUpdate["unity"]["strMrLink"] == ";;;"
     assert MR.custom.dictStrCustom["unity"]["strMrLink"] == ";;;"
     path = os.path.join(MR.config.dataDirRoot, "unity", "customReply.json")
-    assert json.load(open(path, encoding="utf-8"))["strMrLink"] == ";;;"
+    assert read_json(path)["strMrLink"] == ";;;"
 
 
 def test_save_prop_detail(gui):
@@ -49,7 +54,7 @@ def test_save_prop_detail(gui):
     gui.save_prop_detail("手铐", "customKey", "customVal")
     assert MR.custom.dictPropCustom["unity"]["手铐"] == {"allowed": 0, "customKey": "customVal"}
     path = os.path.join(MR.config.dataDirRoot, "unity", "customProp.json")
-    assert json.load(open(path, encoding="utf-8"))["手铐"]["customKey"] == "customVal"
+    assert read_json(path)["手铐"]["customKey"] == "customVal"
 
 
 def test_save_bot_detail(gui):
@@ -57,7 +62,7 @@ def test_save_bot_detail(gui):
     gui.save_bot_detail("达尔文", "customKey", "customVal")
     assert MR.custom.dictBotCustom["unity"]["达尔文"] == {"allowed": 0, "customKey": "customVal"}
     path = os.path.join(MR.config.dataDirRoot, "unity", "customBot.json")
-    assert json.load(open(path, encoding="utf-8"))["达尔文"]["customKey"] == "customVal"
+    assert read_json(path)["达尔文"]["customKey"] == "customVal"
 
 
 def test_save_mode_detail_bots_allowed(gui):
@@ -109,4 +114,17 @@ def test_gui_builds_frames_headless():
     assert len(ui.UIObject["tree_prop"].get_children()) > 0
     assert len(ui.UIObject["tree_effect"].get_children()) > 0
     assert len(ui.UIObject["tree_bot"].get_children()) > 0
+
+    for tree, detail, select_fn in (
+        ("tree_mode", "tree_mode_detail", ui.tree_mode_select),
+        ("tree_prop", "tree_prop_detail", ui.tree_prop_select),
+        ("tree_effect", "tree_effect_detail", ui.tree_effect_select),
+        ("tree_bot", "tree_bot_detail", ui.tree_bot_select),
+    ):
+        first = ui.UIObject[tree].get_children()[0]
+        ui.UIObject[tree].selection_set(first)
+        ui.UIObject[tree].focus(first)
+        select_fn()
+        assert len(ui.UIObject[detail].get_children()) > 0
+
     root.destroy()
