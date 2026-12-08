@@ -33,6 +33,9 @@ class 手铐(BaseProp):
     @classmethod
     def can_use(cls, msg_event, target):
         game_work = GameWork.from_event(msg_event)
+        alive = game_work.alive
+        if target == game_work.shooter:
+            target = alive[(alive.index(game_work.shooter) + 1) % len(game_work.alive)]
         return not game_work.get_effect_data(target, "束缚")
 
     @classmethod
@@ -40,7 +43,8 @@ class 手铐(BaseProp):
         game_work = GameWork.from_event(msg_event)
         # 默认目标为下一个玩家
         if target == game_work.shooter:
-            target = game_work.order[(game_work.order.index(game_work.shooter) + 1) % len(game_work.order)]
+            alive = game_work.alive
+            target = alive[(alive.index(game_work.shooter) + 1) % len(alive)]
         pl_target = game_work.players[target]
         if not game_work.get_effect_data(target, "束缚"):
             pl_target["actions"] -= 1
@@ -470,7 +474,7 @@ class 牛奶(BaseProp):
             )
         game_work.upsert_info(msg_reply)
         game_work.draw_prop(target, 2, cls.pool)
-        for pl in game_work.order:
+        for pl in game_work.alive:
             if pl != target:
                 game_work.draw_prop(pl, 1, cls.pool)
         return True
@@ -596,26 +600,26 @@ class 烟花(BaseProp):
         prop_data = {"name": cls.name, "data": {"reactivation": 0, "draws": 1}}
         game_work.register_prop_event(prop_data)
         game_work.tmp["is_check_over"] = False
-        order_before = game_work.order.copy()
-        for pl in order_before:
+        alive = game_work.alive
+        for pl in alive:
             c_hp = game_work.players[pl]["hp"]
             game_work.tmp[f"{pl}_old_hp"] = c_hp
             game_work.tmp[f"{pl}_new_hp"] = c_hp
             if random.randint(1, 2) == 1:
                 game_work.damage(pl, 1, game_work.shooter)
                 game_work.tmp[f"{pl}_new_hp"] = game_work.tmp["new_hp"]
-        cls.explosion(msg_event, order_before)
+        cls.explosion(msg_event, alive)
         game_work.unregister_prop_event(prop_name=cls.name)
         situation = [
             f"{game_work.get_name(pl)}[hp {game_work.tmp[f'{pl}_old_hp']}->{game_work.tmp[f'{pl}_new_hp']}]."
-            for pl in order_before
+            for pl in alive
             if game_work.tmp[f"{pl}_old_hp"] != game_work.tmp[f"{pl}_new_hp"]
         ]
         situation_str = "\n".join(situation)
         if not game_work.flag_over:
             game_work.upsert_info(situation_str)
             draws = prop_data["data"]["draws"]
-            for pl in game_work.order:
+            for pl in game_work.alive:
                 game_work.draw_prop(pl, draws)
         return True
 
@@ -629,12 +633,12 @@ class 烟花(BaseProp):
         current_data["data"]["draws"] += 1
 
     @classmethod
-    def explosion(cls, msg_event, order_before):
+    def explosion(cls, msg_event, alive):
         game_work = GameWork.from_event(msg_event)
         current_data = game_work.get_prop_data(prop_name=cls.name)[0]
         while current_data["data"]["reactivation"] > 0:
             current_data["data"]["reactivation"] -= 1
-            for pl in order_before:
+            for pl in alive:
                 if random.randint(1, 3) != 3:
                     game_work.damage(pl, 1, game_work.shooter)
                     game_work.tmp[f"{pl}_new_hp"] = game_work.tmp["new_hp"]
@@ -659,7 +663,7 @@ class 和你爆了(BaseProp):
         t_value = {}
         link = msg_event.msg_format("strMrLink")
         pls_dice = {}
-        for pl in game_work.order:
+        for pl in game_work.alive:
             pls_dice[pl] = random.randint(1, 6)
         max_dice = max(pls_dice.values())
         max_dice_pl = [pl for pl, v in pls_dice.items() if v == max_dice]

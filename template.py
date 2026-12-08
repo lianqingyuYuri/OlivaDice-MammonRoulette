@@ -19,18 +19,19 @@ game = {
         "ammo_blank": int,  # 空弹数
         "bullet": int,  # 当前子弹
         "shooter": str,  # 枪手
-        "order": [],  # 行动顺序
+        "order": [],  # 玩家顺序
         "players": {
             "user_id": {
                 "name": str,
                 "hp": int,
-                "props": [],
                 "actions": int,
+                "props": [],
+                "effects_event": {},  # 效果事件
                 "kills": int,
                 "suicide": bool,  # 自杀
                 "surrender": bool,  # 投降
                 "points_mult": int,  # 积分倍率
-                "effects_event": {},  # 效果事件
+                "is_dead": bool,  # 是否死亡
                 "bot_model": None,  # BOT模型
             },
         },

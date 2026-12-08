@@ -399,7 +399,8 @@ def situation(plugin_event, Proc, msg_event, groups):
     link = msg_event.msg_format("strMrLink")
     # 赌徒
     pl_data_list = []
-    for idx, user_id in enumerate(game_work.order):
+    alive = game_work.alive
+    for idx, user_id in enumerate(alive):
         pl = game_work.players[user_id]
         props = []
         for prop, count in Counter(pl["props"]).items():
@@ -434,7 +435,7 @@ def situation(plugin_event, Proc, msg_event, groups):
             "tShooter": msg_event.msg_format(
                 "strMrGameShooter",
                 {
-                    "tGamblerIdx": game_work.order.index(game_work.shooter) + 1,
+                    "tGamblerIdx": alive.index(game_work.shooter) + 1,
                     "tGamblerName": game_work.players[game_work.shooter]["name"],
                 },
             )
@@ -469,7 +470,7 @@ def situation(plugin_event, Proc, msg_event, groups):
         }
     )
     # 死亡
-    dead_list = [game_work.players[uid]["name"] for uid in game_work.players if uid not in game_work.order]
+    dead_list = [game_work.players[uid]["name"] for uid in game_work.players if game_work.players[uid]["is_dead"]]
     t_value.update({"tDeadList": f"{link.join(dead_list)}"})
     t_value.update(
         {

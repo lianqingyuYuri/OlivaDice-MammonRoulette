@@ -138,7 +138,7 @@ class 道具(BaseMode):
     @classmethod
     def reload(cls, msg_event):
         game_work = GameWork.from_event(msg_event)
-        for pl in game_work.order:
+        for pl in game_work.alive:
             game_work.draw_prop(pl, 4)
 
 
@@ -379,7 +379,6 @@ class 大富翁(BaseMode):
     @classmethod
     def start(cls, msg_event):
         game_work = GameWork.from_event(msg_event)
-        game_work.modify["order_copy"] = game_work.order.copy()
         game_work.modify["gold"] = 0
         for pl in game_work.order:
             game_work.draw_prop(pl, 2)
@@ -393,13 +392,15 @@ class 大富翁(BaseMode):
     def try_over(cls, msg_event):
         game_work = GameWork.from_event(msg_event)
         wins = []
-        for pl in game_work.order:
+        for pl in game_work.alive:
             gold_count = game_work.players[pl]["props"].count("金币")
             game_work.players[pl]["points_mult"] = int(gold_count / 3)
             if gold_count >= 6:
                 wins.append(pl)
         if wins:
-            game_work.order[:] = [pl for pl in game_work.order if pl in wins]
+            for pl in game_work.alive:
+                if pl not in wins:
+                    game_work.players[pl]["is_dead"] = True
             return True
         return False
 
@@ -416,7 +417,7 @@ class 大富翁(BaseMode):
         target, source = game_work.tmp["target"], game_work.tmp["source"]
         pl_target = game_work.players[target]
         if pl_target["surrender"]:
-            game_work.modify["order_copy"].remove(target)
+            return
         else:
             gold_count = pl_target["props"].count("金币")
             gold_count_half = (gold_count + 1) // 2
@@ -435,8 +436,8 @@ class 大富翁(BaseMode):
                         )
                     )
             # 贷款复活
-            game_work.order[:] = game_work.modify["order_copy"].copy()
             old_hp = pl_target["hp"]
+            pl_target["is_dead"] = False
             pl_target.update({"hp": 2, "kills": 0, "suicide": False})
             game_work.upsert_info(
                 msg_event.msg_format("strMrModeMonopoly_1", {"tGamblerName": target, "tOldHp": old_hp, "tNewHp": 2})

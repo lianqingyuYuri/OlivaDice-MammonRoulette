@@ -77,7 +77,7 @@ def test_get_state_builds_player_views():
     game = build_game("经典")
     add_player(game, "u1", name="甲", hp=4, actions=1)
     add_player(game, "u2", name="乙", hp=2, actions=0)
-    game["data"]["order"] = ["u1"]
+    game["data"]["players"]["u2"]["is_dead"] = True
     game["data"]["shooter"] = "u1"
     game["data"]["ammo_live"] = 1
     game["data"]["ammo_blank"] = 1
@@ -190,6 +190,7 @@ def test_join_human_and_bot(roulette_db):
     work = make_work(game, msg_event)
     work.join("u1")
     assert game["data"]["players"]["u1"]["name"] == "甲"
+    assert game["data"]["players"]["u1"]["is_dead"] is False
 
     bot_game = build_game("经典")
     bot_event = msg_event_for(bot_game)
@@ -197,6 +198,7 @@ def test_join_human_and_bot(roulette_db):
     bot_work.join("bot_1", bot_model="达尔文")
     assert bot_game["data"]["players"]["bot_1"]["bot_model"] == "达尔文"
     assert bot_game["data"]["players"]["bot_1"]["name"].startswith("达尔文")
+    assert bot_game["data"]["players"]["bot_1"]["is_dead"] is False
 
 
 def test_start_human_game(monkeypatch):
@@ -266,7 +268,8 @@ def test_damage_kill_and_over(roulette_db):
 
     assert game["data"]["players"]["u2"]["hp"] == 0
     assert game["data"]["players"]["u1"]["kills"] == 1
-    assert game["data"]["order"] == ["u1"]
+    assert game["data"]["order"] == ["u1", "u2"]
+    assert game["data"]["players"]["u2"]["is_dead"] is True
     assert game["over"] is True
 
 
@@ -282,7 +285,8 @@ def test_damage_suicide_switch_and_over(roulette_db):
 
     assert game["data"]["players"]["u1"]["suicide"] is True
     assert game["data"]["shooter"] == "u2"
-    assert game["data"]["order"] == ["u2"]
+    assert game["data"]["order"] == ["u1", "u2"]
+    assert game["data"]["players"]["u1"]["is_dead"] is True
     assert game["over"] is True
 
 
@@ -390,7 +394,7 @@ def test_try_over_when_already_over_and_tied(roulette_db):
 
     game = build_game("经典")
     add_player(game, "u1", hp=4)
-    game["data"]["order"] = []
+    game["data"]["players"]["u1"]["is_dead"] = True
     msg_event = msg_event_for(game)
     work = make_work(game, msg_event)
     work.try_over()
