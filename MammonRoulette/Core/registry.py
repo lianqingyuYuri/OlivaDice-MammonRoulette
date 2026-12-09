@@ -395,6 +395,14 @@ effectDef = effectReg.effectDef
 botDef = botReg.botDef
 
 
+def prop_can_use(msg_event, prop_name, target: str | None = None):
+    game_work = MR.Core.work.GameWork.from_event(msg_event)
+    if target is None:
+        target = game_work.shooter
+    target = game_work.get_target(target)
+    return propReg.get(prop_name).can_use(msg_event, target)
+
+
 def init_after():
     modeReg.init_after()
     propReg.init_after()

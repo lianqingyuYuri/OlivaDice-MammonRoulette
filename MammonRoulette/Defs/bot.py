@@ -9,16 +9,7 @@
 """
 
 from ..Core.base import BaseBot, BotAction, GameState, PlayerView
-from ..Core.registry import botDef, propReg
-from ..Core.work import GameWork
-
-
-def prop_can_use(msg_event, prop_name, target: str | None = None):
-    game_work = GameWork.from_event(msg_event)
-    if target is None:
-        target = game_work.shooter
-    target = game_work.get_target(target)
-    return propReg.get(prop_name).can_use(msg_event, target)
+from ..Core.registry import botDef, prop_can_use
 
 
 @botDef()

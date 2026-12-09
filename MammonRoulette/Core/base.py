@@ -11,6 +11,8 @@
 from dataclasses import dataclass, field
 from enum import Enum
 
+import MammonRoulette as MR
+
 
 class Moment(str, Enum):
     RELOAD = "reload"
@@ -158,6 +160,10 @@ class BaseEffect:
 
 
 # region bot
+def _bucket(value, low, high):
+    return max(low, min(high, int(value)))
+
+
 @dataclass
 class PlayerView:
     id: str = ""
@@ -170,6 +176,34 @@ class PlayerView:
 
     is_shooter: bool = False
     is_dead: bool = False
+
+    @property
+    def descriptor(self) -> tuple:
+        return (
+            _bucket(self.hp, 0, 6),
+            _bucket(self.actions, 0, 2),
+            sorted(self.props),
+            sorted((effect, _bucket(stacks, 0, 3)) for effect, stacks in self.effects),
+        )
+
+
+@dataclass
+class BotAction:
+    type: str = ""
+    target: str = ""
+    prop: str = ""
+    memory: dict = field(default_factory=dict)
+
+    SHOOT = "shoot"
+    USE_PROP = "use_prop"
+
+    @classmethod
+    def shoot(cls, target: str | int = "", memory: dict | None = None):
+        return cls(type=cls.SHOOT, target=str(target), memory=memory or {})
+
+    @classmethod
+    def use_prop(cls, prop: str, target: str | int = "", memory: dict | None = None):
+        return cls(type=cls.USE_PROP, prop=prop, target=str(target), memory=memory or {})
 
 
 @dataclass
@@ -195,61 +229,64 @@ class GameState:
     ammo_live: int = -1
     ammo_blank: int = -1
     ammo_total: int = -1
-    ammo_visible: bool = False
     bullet: int = -1
-    bullet_visible: bool = True
     dmg: int = 1
+    ammo_visible: bool = False
+    bullet_visible: bool = True
 
-    def to_vector(self) -> tuple:
-        vec = [
-            self.dmg,
-            self.bullet,
-            int(self.bullet_visible),
-            self.ammo_live,
-            self.ammo_blank,
-            self.ammo_total,
+    @property
+    def _others(self):
+        others = [player for player in self.players if player.id != self.pl_self.id and not player.is_dead]
+        return sorted(others, key=lambda player: (_bucket(player.hp, 0, 6), player.id))
+
+    def state_key(self) -> tuple:
+        """返回与具体玩家身份无关、可哈希的通用状态键。"""
+        return (
+            self.mode_name,
+            self.props_pool,
+            self.props_allowed,
+            self.props_banned,
+            self.props_limit,
+            _bucket(self.ammo_live, -1, 6),
+            _bucket(self.ammo_blank, -1, 6),
+            _bucket(self.bullet, -1, 1),
+            _bucket(self.dmg, 1, 3),
             int(self.ammo_visible),
-            self.player_count,
-            self.alive_count,
-            hash(self.mode_name) % 1000,
-        ]
-        for pl in self.players:
-            vec.extend(
-                [
-                    pl.hp,
-                    pl.actions,
-                    len(pl.props),
-                    len(pl.effects),
-                    int(pl.is_shooter),
-                    int(pl.is_dead),
-                ]
-            )
-            for prop in pl.props:
-                vec.append(hash(prop) % 1000)
-            for effect in pl.effects:
-                vec.extend([hash(effect[0]) % 1000, effect[1]])
-        for prop in self.props_event:
-            vec.extend([hash(prop.get("name", "")) % 1000, prop.get("stacks", 0), prop.get("user_id", "")])
-        return tuple(vec)
+            int(self.bullet_visible),
+            self.pl_self.descriptor,
+            tuple(player.descriptor for player in self._others),
+            tuple(sorted((event.get("name", "")) for event in self.props_event)),
+        )
 
+    def legal_actions(self, msg_event) -> tuple:
+        """枚举当前所有合法动作，动作键为可哈希元组。"""
+        me = self.pl_self
+        others = self._others
+        actions = [("shoot", None, -1)]
+        actions.extend(("shoot", None, slot) for slot in range(len(others)))
 
-@dataclass
-class BotAction:
-    type: str = ""
-    target: str = ""
-    prop: str = ""
-    memory: dict = field(default_factory=dict)
+        held_props = sorted(set(me.props))
+        targets = [(-1, me.id)]
+        targets.extend((slot, player.id) for slot, player in enumerate(others))
 
-    SHOOT = "shoot"
-    USE_PROP = "use_prop"
+        for prop in held_props:
+            for slot, target_id in targets:
+                can_use = MR.Core.registry.prop_can_use(msg_event, prop, target_id)
+                if can_use:
+                    actions.append(("use_prop", prop, slot))
+        return tuple(actions)
 
-    @classmethod
-    def shoot(cls, target: str | int = "", memory: dict | None = None):
-        return cls(type=cls.SHOOT, target=str(target), memory=memory or {})
-
-    @classmethod
-    def use_prop(cls, prop: str, target: str | int = "", memory: dict | None = None):
-        return cls(type=cls.USE_PROP, prop=prop, target=str(target), memory=memory or {})
+    def action_to_bot_action(self, action_key: tuple) -> BotAction:
+        """把动作键还原为可被 Bot 注册器执行的 BotAction。"""
+        kind, prop, slot = action_key
+        others = self._others
+        target = self.pl_self.id if slot == -1 else others[slot].id
+        if kind == "shoot":
+            if slot == -1:
+                return BotAction.shoot()
+            target = others[slot].id
+            return BotAction.shoot(target)
+        return BotAction.use_prop(prop, target)
 
 
 class BaseBot:
