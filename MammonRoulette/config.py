@@ -25,9 +25,13 @@ dbPath = "plugin/data/MammonRoulette/Roulette.db"
 tmpGameDataPath = "plugin/tmp/MammonRoulette_data.json"
 botModelDir = "plugin/data/MammonRoulette/botModel"
 
+bridgeHost = "127.0.0.1"
+bridgePort = 8080
+botTimeout = 10
+
 
 def initConfig(Proc):
-    global dbPath, tmpGameDataPath, botModelDir
+    global dbPath, tmpGameDataPath, botModelDir, bridgeHost, bridgePort, botTimeout
     if not os.path.exists(configPath):
         # 创建空配置文件
         with open(configPath, "w", encoding="utf-8") as f:
@@ -36,17 +40,23 @@ def initConfig(Proc):
         dbPath = cfg.get("path", "dbPath", "plugin/data/MammonRoulette/Roulette.db")
         tmpGameDataPath = cfg.get("path", "tmpGameDataPath", "plugin/tmp/MammonRoulette_data.json")
         botModelDir = cfg.get("dir", "botModelDir", "plugin/data/MammonRoulette/botModel")
+        bridgeHost = cfg.get("bridge", "host", "127.0.0.1")
+        bridgePort = cfg.getint("bridge", "port", 8080)
+        botTimeout = cfg.getint("bridge", "timeout", 10)
     releaseDir(botModelDir)
     for hash_this in Proc.Proc_data["bot_info_dict"]:
         releaseDir(dataDirRoot + "/" + hash_this)
 
 
 def readConfig(Proc):
-    global dbPath, tmpGameDataPath, botModelDir
+    global dbPath, tmpGameDataPath, botModelDir, bridgeHost, bridgePort, botTimeout
     with IniConfig(configPath) as cfg:
         dbPath = cfg.get("path", "dbPath", "plugin/data/MammonRoulette/Roulette.db")
         tmpGameDataPath = cfg.get("path", "tmpGameDataPath", "plugin/tmp/MammonRoulette_data.json")
         botModelDir = cfg.get("dir", "botModelDir", "plugin/data/MammonRoulette/botModel")
+        bridgeHost = cfg.get("bridge", "host", "127.0.0.1")
+        bridgePort = cfg.getint("bridge", "port", 8080)
+        botTimeout = cfg.getint("bridge", "timeout", 10)
     for hash_this in Proc.Proc_data["bot_info_dict"]:
         custom_path = dataDirRoot + "/" + hash_this
         releaseDir(custom_path)
@@ -85,6 +95,9 @@ def saveConfig(Proc):
         cfg.set("path", "dbPath", dbPath)
         cfg.set("path", "tmpGameDataPath", tmpGameDataPath)
         cfg.set("dir", "botModelDir", botModelDir)
+        cfg.set("bridge", "host", bridgeHost)
+        cfg.set("bridge", "port", bridgePort)
+        cfg.set("bridge", "timeout", botTimeout)
         cfg.save()
     for hash_this in Proc.Proc_data["bot_info_dict"]:
         custom_path = dataDirRoot + "/" + hash_this

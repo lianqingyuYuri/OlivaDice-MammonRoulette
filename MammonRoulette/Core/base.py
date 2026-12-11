@@ -11,6 +11,8 @@
 from dataclasses import dataclass, field
 from enum import Enum
 
+import requests
+
 import MammonRoulette as MR
 
 
@@ -239,24 +241,41 @@ class GameState:
         others = [player for player in self.players if player.id != self.pl_self.id and not player.is_dead]
         return sorted(others, key=lambda player: (_bucket(player.hp, 0, 6), player.id))
 
-    def state_key(self) -> tuple:
-        """返回与具体玩家身份无关、可哈希的通用状态键。"""
-        return (
-            self.mode_name,
-            self.props_pool,
-            self.props_allowed,
-            self.props_banned,
-            self.props_limit,
-            _bucket(self.ammo_live, -1, 6),
-            _bucket(self.ammo_blank, -1, 6),
-            _bucket(self.bullet, -1, 1),
-            _bucket(self.dmg, 1, 3),
-            int(self.ammo_visible),
-            int(self.bullet_visible),
-            self.pl_self.descriptor,
-            tuple(player.descriptor for player in self._others),
-            tuple(sorted((event.get("name", "")) for event in self.props_event)),
-        )
+    @property
+    def to_json(self) -> dict:
+        """把状态序列化为可发给桥接服务的 JSON 字典。"""
+        return {
+            "mode_name": self.mode_name,
+            "props_pool": list(self.props_pool),
+            "props_allowed": list(self.props_allowed),
+            "props_banned": list(self.props_banned),
+            "props_limit": self.props_limit,
+            "shooter": self.shooter,
+            "order": list(self.order),
+            "player_count": self.player_count,
+            "alive_count": self.alive_count,
+            "ammo_live": self.ammo_live,
+            "ammo_blank": self.ammo_blank,
+            "ammo_total": self.ammo_total,
+            "bullet": self.bullet,
+            "dmg": self.dmg,
+            "ammo_visible": self.ammo_visible,
+            "bullet_visible": self.bullet_visible,
+            "players": [
+                {
+                    "id": player.id,
+                    "name": player.name,
+                    "hp": player.hp,
+                    "actions": player.actions,
+                    "props": list(player.props),
+                    "effects": [[name, stacks] for name, stacks in player.effects],
+                    "is_shooter": player.is_shooter,
+                    "is_dead": player.is_dead,
+                }
+                for player in self.players
+            ],
+            "props_event": [event.get("name", "") for event in self.props_event],
+        }
 
     def legal_actions(self, msg_event) -> tuple:
         """枚举当前所有合法动作，动作键为可哈希元组。"""
@@ -276,17 +295,39 @@ class GameState:
                     actions.append(("use_prop", prop, slot))
         return tuple(actions)
 
-    def action_to_bot_action(self, action_key: tuple) -> BotAction:
+    def to_action(self, action_key: tuple) -> BotAction:
         """把动作键还原为可被 Bot 注册器执行的 BotAction。"""
         kind, prop, slot = action_key
         others = self._others
         target = self.pl_self.id if slot == -1 else others[slot].id
         if kind == "shoot":
-            if slot == -1:
-                return BotAction.shoot()
-            target = others[slot].id
             return BotAction.shoot(target)
         return BotAction.use_prop(prop, target)
+
+    def request_action(self, msg_event, bot_model) -> BotAction:
+        actions = self.legal_actions(msg_event)
+        payload = {
+            "bot_model": bot_model,
+            "state": self.to_json,
+            "actions": [{"kind": kind, "prop": prop, "slot": slot} for kind, prop, slot in actions],
+        }
+        try:
+            response = requests.post(
+                f"http://{MR.config.bridgeHost}:{MR.config.bridgePort}/act", json=payload, timeout=MR.config.botTimeout
+            )
+            if response.status_code != 200:
+                raise RuntimeError(f"bridge responded with status {response.status_code}")
+            index = int(response.json().get("index"))
+            if not 0 <= index < len(actions):
+                raise RuntimeError("bridge returned an out-of-range action index")
+            return self.to_action(actions[index])
+        except Exception:
+            if self.bullet_visible and self.bullet == 0:
+                return BotAction.shoot()
+            others = self._others
+            if others:
+                return BotAction.shoot(others[0].id)
+            return BotAction.shoot()
 
 
 class BaseBot:
