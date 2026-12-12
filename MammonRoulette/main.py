@@ -229,14 +229,13 @@ def unity_reply(plugin_event, Proc, msg_event):
     handler, groups = MR.command.search(msg_event)
     if handler:
         handler(plugin_event, Proc, msg_event, groups)
-        if game.get("over", False):
-            game.clear()
-        if game.get("start"):
+        if game.get("start") and not game.get("over", False):
             game_work = MR.Core.work.GameWork.from_event(msg_event)
             if game_work.flag_bot:
                 MR.Core.registry.botReg.action(msg_event)
-                msg_reply = game_work.format_reply()
-                plugin_event.reply(msg_reply)
+                plugin_event.reply(game_work.format_reply())
+        if game.get("over", False):
+            game.clear()
     if MR.config.debug:
         with open(MR.config.tmpGameDataPath, "w", encoding="utf-8") as f:
             json.dump(game_data, f, ensure_ascii=False, indent=4)
