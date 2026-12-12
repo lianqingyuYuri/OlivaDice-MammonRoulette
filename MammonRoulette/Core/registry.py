@@ -374,6 +374,8 @@ class BotRegistry(Registry[str]):
                             )
                         )
                     game_work.shoot(target)
+                elif action.type in MR.Core.hook.actionsHook:
+                    MR.Core.hook.actionsHook[action.type].execute(msg_event, action)
                 state = game_work.get_state()
                 for f, v in memory.items():
                     setattr(state, f, v)

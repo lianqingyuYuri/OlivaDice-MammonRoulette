@@ -10,5 +10,6 @@
 """
 
 from . import base
+from . import hook
 from . import registry
 from . import work

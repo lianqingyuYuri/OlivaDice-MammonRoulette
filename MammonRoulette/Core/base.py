@@ -207,6 +207,10 @@ class BotAction:
     def use_prop(cls, prop: str, target: str | int = "", memory: dict | None = None):
         return cls(type=cls.USE_PROP, prop=prop, target=str(target), memory=memory or {})
 
+    @classmethod
+    def custom(cls, kind: str, prop: str = "", target: str | int = "", memory: dict | None = None):
+        return cls(type=kind, prop=prop, target=str(target), memory=memory or {})
+
 
 @dataclass
 class GameState:
@@ -293,6 +297,8 @@ class GameState:
                 can_use = MR.Core.registry.prop_can_use(msg_event, prop, target_id)
                 if can_use:
                     actions.append(("use_prop", prop, slot))
+        for hook in MR.Core.hook.actionsHook.values():
+            actions.extend(hook.enumerate(msg_event, self))
         return tuple(actions)
 
     def to_action(self, action_key: tuple) -> BotAction:
@@ -302,7 +308,12 @@ class GameState:
         target = self.pl_self.id if slot == -1 else others[slot].id
         if kind == "shoot":
             return BotAction.shoot(target)
-        return BotAction.use_prop(prop, target)
+        if kind == "use_prop":
+            return BotAction.use_prop(prop, target)
+        hook = MR.Core.hook.actionsHook.get(kind)
+        if hook is not None and hook.to_action is not None:
+            return hook.to_action(self, action_key)
+        raise ValueError(f"unknown action kind: {kind}")
 
     def request_action(self, msg_event, bot_model) -> BotAction:
         actions = self.legal_actions(msg_event)

@@ -96,6 +96,8 @@ def test_bot_action_factories():
     assert BotAction.shoot("u2").target == "u2"
     assert BotAction.use_prop("锯子", 3).prop == "锯子"
     assert BotAction.use_prop("锯子", 3).target == "3"
+    assert BotAction.custom("custom", "x", 3).type == "custom"
+    assert BotAction.custom("custom", "x", 3).target == "3"
     assert BotAction.shoot(memory={"k": 1}).memory == {"k": 1}
     assert not hasattr(BotAction, "SKIP")
     assert not hasattr(BotAction, "skip")

@@ -12,7 +12,8 @@ import random
 import string
 
 from .. import command
-from ..Core.base import BaseProp
+from ..Core.base import BaseProp, BotAction
+from ..Core.hook import register_action_hook
 from ..Core.registry import effectReg, propDef, propReg
 from ..Core.work import GameWork
 from ..custom import dictModeCustom
@@ -497,7 +498,53 @@ class 金币(BaseProp):
     direct_use = ("锯子", "花生", "巧克力", "香烟", "放大镜", "扑克", "转盘", "牛奶")
 
     @classmethod
+    def purchase_prop(cls, msg_event, user_id, prop):
+        """用金币购买道具；成功时返回 None，命令调用方负责 format_reply。"""
+        game_work = GameWork.from_event(msg_event)
+        if not game_work.remove_prop(user_id, cls.name):
+            return msg_event.msg_format("strMrGamblerPropNone", {"tPropName": cls.name})
+        actual_prop = game_work.get_prop(user_id, prop)
+        if prop != actual_prop:
+            game_work.remove_prop(user_id, actual_prop)
+            game_work.get_prop(user_id, cls.name)
+            game_work.upsert_info(msg_event.msg_format("strMrPropGold_3", {"tPropName": prop}))
+            return
+        t_value = {
+            "tGamblerName": game_work.get_name(user_id),
+            "tPropName": prop,
+            "quality": msg_event.msg_format("strMrPropGoldQuality", flagSplit=True),
+        }
+        if random.randint(1, 4) == 1:
+            game_work.upsert_info(msg_event.msg_format("strMrPropGold_1", t_value))
+        else:
+            game_work.upsert_info(msg_event.msg_format("strMrPropGold_2", t_value))
+        # 部分道具直接使用
+        if prop in cls.direct_use:
+            propReg.apply(msg_event, prop, user_id, user_id)
+        return
+
+    @staticmethod
+    def enumerate(msg_event, state):
+        if "金币" not in state.pl_self.props:
+            return ()
+        candidates = set(state.props_pool) | set(state.props_allowed)
+        candidates -= set(state.props_banned)
+        candidates.discard("金币")
+        return tuple(("purchase", prop, -1) for prop in sorted(candidates))
+
+    @classmethod
+    def execute(cls, msg_event, action):
+        game_work = GameWork.from_event(msg_event)
+        cls.purchase_prop(msg_event, game_work.shooter, action.prop)
+
+    @staticmethod
+    def to_action(state, action_key):
+        return BotAction.custom("purchase", prop=action_key[1])
+
+    @classmethod
     def init_after(cls):
+        register_action_hook("purchase", cls.execute, cls.enumerate, cls.to_action)
+
         prop_list = (prop for prop in propReg.list() if prop != cls.name)
 
         @command.plState("play")
@@ -512,34 +559,11 @@ class 金币(BaseProp):
                 )
                 plugin_event.reply(msg_reply)
                 return
-            if not game_work.remove_prop(user_id, cls.name):
-                msg_reply = msg_event.msg_format("strMrGamblerPropNone", {"tPropName": cls.name})
-                plugin_event.reply(msg_reply)
+            reply = cls.purchase_prop(msg_event, user_id, groups[0])
+            if reply is not None:
+                plugin_event.reply(reply)
                 return
-            prop = groups[0]
-            actual_prop = game_work.get_prop(user_id, prop)
-            if prop != actual_prop:
-                game_work.remove_prop(user_id, actual_prop)
-                game_work.get_prop(user_id, cls.name)
-                game_work.upsert_info(msg_event.msg_format("strMrPropGold_3", {"tPropName": prop}))
-                msg_reply = game_work.format_reply()
-                plugin_event.reply(msg_reply)
-                return
-            name = game_work.get_name(user_id)
-            t_value = {
-                "tGamblerName": name,
-                "tPropName": prop,
-                "quality": msg_event.msg_format("strMrPropGoldQuality", flagSplit=True),
-            }
-            if random.randint(1, 4) == 1:
-                msg_reply = msg_event.msg_format("strMrPropGold_1", t_value)
-            else:
-                msg_reply = msg_event.msg_format("strMrPropGold_2", t_value)
-            game_work.upsert_info(msg_reply)
-            if prop in cls.direct_use:
-                propReg.apply(msg_event, prop, user_id, user_id)
-            msg_reply = game_work.format_reply()
-            plugin_event.reply(msg_reply)
+            plugin_event.reply(game_work.format_reply())
             return
 
 
