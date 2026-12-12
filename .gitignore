@@ -2,6 +2,8 @@
 /plugin/
 debug.py
 MammonRoulette.opk
+.build-venv
+training
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

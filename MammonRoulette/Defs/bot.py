@@ -61,3 +61,12 @@ class 达尔文(BaseBot):
                     return BotAction.use_prop(prop, me.id)
 
         return BotAction.shoot(pv_target.id)
+
+
+@botDef()
+class 死玉(BaseBot):
+    name = "死玉"
+
+    @classmethod
+    def decide(cls, msg_event, state: GameState, memory) -> BotAction:
+        return state.request_action(msg_event, cls.name)

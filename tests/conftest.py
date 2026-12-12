@@ -60,8 +60,9 @@ def _resolve_olivadicecore_source():
 OLIVOS_SOURCE = _resolve_olivos_source()
 OLIVADICECORE_SOURCE = _resolve_olivadicecore_source()
 AMORLIB_SOURCE = REPO_ROOT / "OlivOS-AmorLib"
+MAMMON_SERVER_SOURCE = REPO_ROOT / "MammonRouletteServer"
 
-for entry in (str(TESTS_ROOT), str(REPO_ROOT)):
+for entry in (str(TESTS_ROOT), str(REPO_ROOT), str(MAMMON_SERVER_SOURCE)):
     if entry not in sys.path:
         sys.path.insert(0, entry)
 if OLIVOS_SOURCE is not None and str(OLIVOS_SOURCE) not in sys.path:

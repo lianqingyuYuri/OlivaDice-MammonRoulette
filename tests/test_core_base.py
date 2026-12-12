@@ -62,7 +62,7 @@ def test_player_view_defaults():
     assert view.is_dead is False
 
 
-def test_game_state_to_vector_includes_mode_and_players():
+def test_game_state_json_includes_mode_and_players():
     state = GameState(
         pl_self=PlayerView(id="p1", hp=3, actions=1, is_shooter=True),
         mode_name="经典",
@@ -80,11 +80,14 @@ def test_game_state_to_vector_includes_mode_and_players():
         bullet_visible=True,
         dmg=1,
     )
-    vector = state.to_vector()
-    assert isinstance(vector, tuple)
-    assert vector[0] == 1  # dmg
-    assert vector[7] == 1  # player_count
-    assert vector[8] == 1  # alive_count
+    payload = state.to_json
+    assert payload["mode_name"] == "经典"
+    assert payload["player_count"] == 1
+    assert payload["alive_count"] == 1
+    assert payload["dmg"] == 1
+    assert payload["players"][0]["props"] == ["锯子"]
+    assert payload["players"][0]["effects"] == [["束缚", 1]]
+    assert payload["props_event"] == ["锯子"]
 
 
 def test_bot_action_factories():

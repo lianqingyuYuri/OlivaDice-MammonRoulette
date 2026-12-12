@@ -95,7 +95,6 @@ def test_get_state_builds_player_views():
     assert state.pl_self.id == "u1"
     assert state.players[0].is_shooter is True
     assert state.players[1].is_dead is True
-    assert isinstance(state.to_vector(), tuple)
 
 
 def test_upsert_info_and_format_reply(monkeypatch):
