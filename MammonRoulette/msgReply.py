@@ -280,6 +280,9 @@ def join_bot(plugin_event, Proc, msg_event, groups):
     if not (bot_allowed or bot_name in bots_allowed):
         plugin_event.reply(msg_event.msg_format("strMrBotNotAllowed", {"tBotName": bot_name, "tGameMode": mode_name}))
         return
+    if not botReg.can_join(msg_event, bot_name):
+        plugin_event.reply(botReg.join_refused(msg_event, bot_name))
+        return
     # region 添加AI
     bot_id = f"bot_{game_work.next_id}"
     game_work.join(bot_id, bot_model=bot_name)

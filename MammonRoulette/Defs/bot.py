@@ -85,9 +85,21 @@ class 达尔文(BaseBot):
         return BotAction.shoot(pv_target.id)
 
 
-@botDef()
-class 死玉(BaseBot):
-    name = "死玉"
+@botDef(
+    helpDocDefault={"恶赌BOT Air": "仅可加入双人道具模式对局."},
+    strCustomDefault={"strMrBotAirJoinRefused": ("Air BOT 拒绝加入", "Air只接受双人道具模式的对局.")},
+)
+class Air(BaseBot):
+    name = "Air"
+
+    @classmethod
+    def can_join(cls, msg_event) -> bool:
+        game = msg_event.val.get("game", {})
+        return game.get("mode", {}).get("name") == "道具" and game.get("seats") == 2
+
+    @classmethod
+    def join_refused(cls, msg_event) -> tuple[str, dict]:
+        return "strMrBotAirJoinRefused", {}
 
     @classmethod
     def decide(cls, msg_event, state: GameState, memory) -> BotAction:

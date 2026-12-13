@@ -346,6 +346,14 @@ class BaseBot:
     allowed: bool = True
 
     @classmethod
+    def can_join(cls, msg_event) -> bool:
+        return True
+
+    @classmethod
+    def join_refused(cls, msg_event) -> tuple[str, dict]:
+        return "strMrBotNotAllowed", {}
+
+    @classmethod
     def init(cls):
         pass
 
