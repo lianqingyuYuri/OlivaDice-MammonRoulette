@@ -4,6 +4,7 @@ import importlib.util
 import os
 import sys
 import tempfile
+import types
 from pathlib import Path
 
 import pytest
@@ -62,6 +63,15 @@ OLIVADICECORE_SOURCE = _resolve_olivadicecore_source()
 AMORLIB_SOURCE = REPO_ROOT / "OlivOS-AmorLib"
 MAMMON_SERVER_SOURCE = REPO_ROOT / "MammonRouletteServer"
 
+
+def _install_native_gui_test_double():
+    """Provide the host GUI state used by tests when that optional plugin is absent."""
+    if importlib.util.find_spec("OlivaDiceNativeGUI") is not None:
+        return
+    native_gui = types.ModuleType("OlivaDiceNativeGUI")
+    native_gui.load = types.SimpleNamespace(dictBotInfo={}, onlineAPICount=0)
+    sys.modules["OlivaDiceNativeGUI"] = native_gui
+
 for entry in (str(TESTS_ROOT), str(REPO_ROOT), str(MAMMON_SERVER_SOURCE)):
     if entry not in sys.path:
         sys.path.insert(0, entry)
@@ -71,6 +81,8 @@ if OLIVADICECORE_SOURCE is not None and str(OLIVADICECORE_SOURCE) not in sys.pat
     sys.path.insert(0, str(OLIVADICECORE_SOURCE))
 if (AMORLIB_SOURCE / "AmorLib" / "__init__.py").is_file() and str(AMORLIB_SOURCE) not in sys.path:
     sys.path.insert(0, str(AMORLIB_SOURCE))
+
+_install_native_gui_test_double()
 
 
 def pytest_configure(config):
