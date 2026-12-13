@@ -138,7 +138,7 @@ def test_effect_registry_get_and_def():
 
 def test_bot_registry_get_and_def():
     registry = BotRegistry()
-    assert registry.get("不存在") is None
+    assert registry.get("不存在") is BaseBot
 
     class DemoBot(BaseBot):
         name = "测试BOT"
@@ -197,7 +197,7 @@ def test_registry_get_falls_back_without_name_filter():
         (ModeRegistry, BaseMode),
         (PropRegistry, BaseProp),
         (EffectRegistry, BaseEffect),
-        (BotRegistry, None),
+        (BotRegistry, BaseBot),
     ):
         registry = registry_cls()
         registry.attach("占位", _AnyFilter())

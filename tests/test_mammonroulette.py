@@ -26,7 +26,7 @@ def _load_manifest():
 def test_manifest_exposes_namespace_version_and_priority():
     manifest = _load_manifest()
     assert manifest["namespace"] == NAMESPACE
-    assert manifest["version"] == "2.20.0"
+    assert manifest["version"] == "2.20.1"
     assert manifest["priority"] == 50000
     assert manifest["message_mode"] == "old_string"
     assert manifest["support"]

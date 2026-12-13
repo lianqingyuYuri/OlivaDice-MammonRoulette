@@ -3,7 +3,6 @@
 
 import random
 
-import pytest
 from AmorLib import DataBase
 from fakes import add_player, build_game, msg_event_for
 
@@ -201,13 +200,20 @@ def test_join_human_and_bot(roulette_db):
     assert bot_game["data"]["players"]["bot_1"]["is_dead"] is False
 
 
-def test_join_rejects_incompatible_bot_at_work_layer():
+def test_join_records_bot_model_at_work_layer():
     game = build_game("经典")
     event = msg_event_for(game)
     work = make_work(game, event)
-    with pytest.raises(ValueError, match="cannot join"):
-        work.join("bot_1", bot_model="Air")
-    assert not game["data"]["players"]
+    work.join("bot_1", bot_model="Air")
+    assert game["data"]["players"]["bot_1"]["bot_model"] == "Air"
+
+
+def test_join_records_unknown_bot_at_work_layer():
+    game = build_game("经典")
+    event = msg_event_for(game)
+    work = make_work(game, event)
+    work.join("bot_1", bot_model="不存在的BOT")
+    assert game["data"]["players"]["bot_1"]["name"].startswith("不存在的BOT")
 
 
 def test_start_human_game(monkeypatch):

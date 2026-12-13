@@ -72,6 +72,24 @@ def test_features_encode_state_and_action_mask():
     assert mask[1] == 0
 
 
+def test_features_tolerate_missing_shooter_and_bad_numeric_values():
+    state = make_state()
+    state.update(ammo_live="bad", shooter="missing")
+    for player in state["players"]:
+        player["is_shooter"] = False
+    state["players"][0].update(hp=99, actions=None, props=["锯子"] * 5, effects=[("束缚", 9)])
+    vector = features.encode_state(state)
+    assert vector[0] == -1
+    assert vector[features.GLOBAL_DIM] == 6
+    assert vector[features.GLOBAL_DIM + 1] == 0
+
+
+def test_action_mask_empty_and_truncated():
+    assert not features.action_mask([]).any()
+    mask = features.action_mask([{}] * 5, max_actions=3)
+    assert mask.tolist() == [1.0, 1.0, 1.0]
+
+
 def test_policy_greedy_respects_mask():
     logits = torch.zeros(1, features.MAX_ACTIONS)
     logits[0, 3] = 5.0
@@ -107,6 +125,22 @@ def test_agent_rejects_missing_model(tmp_path):
     air_agent._model_dir = str(tmp_path)
     with pytest.raises(FileNotFoundError, match="Air model not found"):
         air_agent.load()
+
+
+def test_agent_rejects_incompatible_model(tmp_path):
+    policy = ActorCritic()
+    save_policy(policy, str(tmp_path / "air"), {"version": "old", "props": []})
+    air_agent._policy = None
+    air_agent._model_dir = str(tmp_path)
+    with pytest.raises(ValueError, match="版本或道具表不匹配"):
+        air_agent.load()
+
+
+def test_agent_save_is_noop_without_policy(tmp_path):
+    air_agent._policy = None
+    air_agent._model_dir = str(tmp_path)
+    air_agent.save()
+    assert not (tmp_path / "air").exists()
 
 
 def test_agent_registry_registers_air(tmp_path):
@@ -161,6 +195,13 @@ def test_resolve_model_path_from_deployed_exe_layout(tmp_path):
     data_dir.mkdir(parents=True)
     model_dir.mkdir()
     assert resolve_config_path(str(data_dir), "plugin/data/MammonRoulette/botModel") == str(model_dir)
+
+
+def test_resolve_config_path_absolute_and_fallback(tmp_path):
+    absolute = tmp_path / "models"
+    assert resolve_config_path(str(tmp_path / "data"), str(absolute)) == str(absolute)
+    expected = tmp_path / "relative-models"
+    assert resolve_config_path(str(tmp_path / "data"), "relative-models") == str(expected)
 
 
 def test_app_base_dir_frozen_path(monkeypatch):
