@@ -35,6 +35,9 @@ test = [
 Repository = "https://github.com/lianqingyuYuri/OlivaDice-MammonRoulette"
 Issues = "https://github.com/lianqingyuYuri/OlivaDice-MammonRoulette/issues"
 
+[tool.setuptools.packages.find]
+include = ["MammonRoulette*"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--strict-markers"
