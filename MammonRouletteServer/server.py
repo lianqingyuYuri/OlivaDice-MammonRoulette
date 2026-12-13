@@ -36,7 +36,7 @@ def resolve_config_path(base_dir: str, configured_path: str) -> str:
         if parent == current:
             break
         current = parent
-    # 默认部署结构为 <OlivaDice>/plugin/data/MammonRoulette/data/server.exe。
+    # 默认部署结构为 <OlivaDice>/plugin/data/MammonRoulette/MammonRouletteServer.exe。
     normalized = configured_path.replace("\\", "/")
     if normalized.startswith("plugin/"):
         current = os.path.abspath(base_dir)
@@ -44,12 +44,12 @@ def resolve_config_path(base_dir: str, configured_path: str) -> str:
             current = os.path.dirname(current)
         if os.path.basename(current).lower() == "plugin":
             return os.path.normpath(os.path.join(os.path.dirname(current), configured_path))
-    return os.path.normpath(os.path.join(os.path.dirname(base_dir), configured_path))
+    return os.path.normpath(os.path.join(base_dir, configured_path))
 
 
 def read_config(base_dir: str) -> dict:
-    """从 data 目录同级的 config.ini 读取桥接参数。"""
-    config_dir = os.path.dirname(base_dir)
+    """从 exe/脚本所在目录的 config.ini 读取桥接参数。"""
+    config_dir = base_dir
     config_path = os.path.join(config_dir, "config.ini")
     defaults = {
         "host": "127.0.0.1",

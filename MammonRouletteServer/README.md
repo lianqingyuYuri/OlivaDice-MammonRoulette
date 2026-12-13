@@ -44,7 +44,7 @@ python server.py
 python server.py --host 127.0.0.1 --port 8080 --model-dir plugin/data/MammonRoulette/botModel
 ```
 
-服务会读取启动目录上一级的 `config.ini`：
+服务会读取 exe（或 `server.py`）所在目录的 `config.ini`：
 
 ```ini
 [bridge]
@@ -56,8 +56,8 @@ timeout = 10
 botModelDir = plugin/data/MammonRoulette/botModel
 ```
 
-命令行参数优先于 `config.ini`。部署后服务通常位于
-`plugin/data/MammonRoulette/data/`，此时上一级就是 `plugin/data/MammonRoulette/`。
+命令行参数优先于 `config.ini`。部署后应将服务放在
+`plugin/data/MammonRoulette/MammonRouletteServer.exe`。
 
 ## 模型
 

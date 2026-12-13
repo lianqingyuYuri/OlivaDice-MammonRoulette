@@ -165,15 +165,13 @@ def test_agent_registry_rejects_unknown_bot(tmp_path):
 
 
 def test_read_config(tmp_path):
-    data_dir = tmp_path / "data"
-    data_dir.mkdir()
     config = tmp_path / "config.ini"
     config.write_text(
         "[bridge]\nhost = 127.0.0.2\nport = 9090\ntimeout = 7\n"
         "[dir]\nbotModelDir = botModel\n",
         encoding="utf-8-sig",
     )
-    result = read_config(str(data_dir))
+    result = read_config(str(tmp_path))
     assert result["host"] == "127.0.0.2"
     assert result["port"] == 9090
     assert result["timeout"] == 7
@@ -181,7 +179,7 @@ def test_read_config(tmp_path):
 
 
 def test_read_config_defaults_when_missing(tmp_path):
-    result = read_config(str(tmp_path / "missing-data"))
+    result = read_config(str(tmp_path))
     assert result["host"] == "127.0.0.1"
     assert result["port"] == 8080
     assert result["timeout"] == 10
@@ -190,7 +188,7 @@ def test_read_config_defaults_when_missing(tmp_path):
 
 def test_resolve_model_path_from_deployed_exe_layout(tmp_path):
     root = tmp_path / "OlivaDice"
-    data_dir = root / "plugin" / "data" / "MammonRoulette" / "data"
+    data_dir = root / "plugin" / "data" / "MammonRoulette"
     model_dir = root / "plugin" / "data" / "MammonRoulette" / "botModel"
     data_dir.mkdir(parents=True)
     model_dir.mkdir()
@@ -200,7 +198,7 @@ def test_resolve_model_path_from_deployed_exe_layout(tmp_path):
 def test_resolve_config_path_absolute_and_fallback(tmp_path):
     absolute = tmp_path / "models"
     assert resolve_config_path(str(tmp_path / "data"), str(absolute)) == str(absolute)
-    expected = tmp_path / "relative-models"
+    expected = tmp_path / "data" / "relative-models"
     assert resolve_config_path(str(tmp_path / "data"), "relative-models") == str(expected)
 
 
@@ -222,7 +220,7 @@ def test_server_main_wiring(monkeypatch):
     monkeypatch.setattr(server_module.app, "run", lambda **kwargs: calls.update(kwargs))
     monkeypatch.setattr(server_module.sys, "argv", ["server.py"])
     server_module.main()
-    assert calls["model_dir"] == str(Path(server_module.app_base_dir()).parent / "m")
+    assert calls["model_dir"] == str(Path(server_module.app_base_dir()) / "m")
     assert calls["host"] == "127.0.0.1"
     assert calls["port"] == 1234
 
