@@ -12,7 +12,8 @@ import random
 import string
 
 from .. import command
-from ..Core.base import BaseProp
+from ..Core.base import BaseProp, BotAction
+from ..Core.hook import register_action_hook
 from ..Core.registry import effectReg, propDef, propReg
 from ..Core.work import GameWork
 from ..custom import dictModeCustom
@@ -33,6 +34,9 @@ class 手铐(BaseProp):
     @classmethod
     def can_use(cls, msg_event, target):
         game_work = GameWork.from_event(msg_event)
+        alive = game_work.alive
+        if target == game_work.shooter:
+            target = alive[(alive.index(game_work.shooter) + 1) % len(game_work.alive)]
         return not game_work.get_effect_data(target, "束缚")
 
     @classmethod
@@ -40,7 +44,8 @@ class 手铐(BaseProp):
         game_work = GameWork.from_event(msg_event)
         # 默认目标为下一个玩家
         if target == game_work.shooter:
-            target = game_work.order[(game_work.order.index(game_work.shooter) + 1) % len(game_work.order)]
+            alive = game_work.alive
+            target = alive[(alive.index(game_work.shooter) + 1) % len(alive)]
         pl_target = game_work.players[target]
         if not game_work.get_effect_data(target, "束缚"):
             pl_target["actions"] -= 1
@@ -470,7 +475,7 @@ class 牛奶(BaseProp):
             )
         game_work.upsert_info(msg_reply)
         game_work.draw_prop(target, 2, cls.pool)
-        for pl in game_work.order:
+        for pl in game_work.alive:
             if pl != target:
                 game_work.draw_prop(pl, 1, cls.pool)
         return True
@@ -493,7 +498,53 @@ class 金币(BaseProp):
     direct_use = ("锯子", "花生", "巧克力", "香烟", "放大镜", "扑克", "转盘", "牛奶")
 
     @classmethod
+    def purchase_prop(cls, msg_event, user_id, prop):
+        """用金币购买道具；成功时返回 None，命令调用方负责 format_reply。"""
+        game_work = GameWork.from_event(msg_event)
+        if not game_work.remove_prop(user_id, cls.name):
+            return msg_event.msg_format("strMrGamblerPropNone", {"tPropName": cls.name})
+        actual_prop = game_work.get_prop(user_id, prop)
+        if prop != actual_prop:
+            game_work.remove_prop(user_id, actual_prop)
+            game_work.get_prop(user_id, cls.name)
+            game_work.upsert_info(msg_event.msg_format("strMrPropGold_3", {"tPropName": prop}))
+            return
+        t_value = {
+            "tGamblerName": game_work.get_name(user_id),
+            "tPropName": prop,
+            "quality": msg_event.msg_format("strMrPropGoldQuality", flagSplit=True),
+        }
+        if random.randint(1, 4) == 1:
+            game_work.upsert_info(msg_event.msg_format("strMrPropGold_1", t_value))
+        else:
+            game_work.upsert_info(msg_event.msg_format("strMrPropGold_2", t_value))
+        # 部分道具直接使用
+        if prop in cls.direct_use:
+            propReg.apply(msg_event, prop, user_id, user_id)
+        return
+
+    @staticmethod
+    def enumerate(msg_event, state):
+        if "金币" not in state.pl_self.props:
+            return ()
+        candidates = set(state.props_pool) | set(state.props_allowed)
+        candidates -= set(state.props_banned)
+        candidates.discard("金币")
+        return tuple(("purchase", prop, -1) for prop in sorted(candidates))
+
+    @classmethod
+    def execute(cls, msg_event, action):
+        game_work = GameWork.from_event(msg_event)
+        cls.purchase_prop(msg_event, game_work.shooter, action.prop)
+
+    @staticmethod
+    def to_action(state, action_key):
+        return BotAction.custom("purchase", prop=action_key[1])
+
+    @classmethod
     def init_after(cls):
+        register_action_hook("purchase", cls.execute, cls.enumerate, cls.to_action)
+
         prop_list = (prop for prop in propReg.list() if prop != cls.name)
 
         @command.plState("play")
@@ -508,34 +559,11 @@ class 金币(BaseProp):
                 )
                 plugin_event.reply(msg_reply)
                 return
-            if not game_work.remove_prop(user_id, cls.name):
-                msg_reply = msg_event.msg_format("strMrGamblerPropNone", {"tPropName": cls.name})
-                plugin_event.reply(msg_reply)
+            reply = cls.purchase_prop(msg_event, user_id, groups[0])
+            if reply is not None:
+                plugin_event.reply(reply)
                 return
-            prop = groups[0]
-            actual_prop = game_work.get_prop(user_id, prop)
-            if prop != actual_prop:
-                game_work.remove_prop(user_id, actual_prop)
-                game_work.get_prop(user_id, cls.name)
-                game_work.upsert_info(msg_event.msg_format("strMrPropGold_3", {"tPropName": prop}))
-                msg_reply = game_work.format_reply()
-                plugin_event.reply(msg_reply)
-                return
-            name = game_work.get_name(user_id)
-            t_value = {
-                "tGamblerName": name,
-                "tPropName": prop,
-                "quality": msg_event.msg_format("strMrPropGoldQuality", flagSplit=True),
-            }
-            if random.randint(1, 4) == 1:
-                msg_reply = msg_event.msg_format("strMrPropGold_1", t_value)
-            else:
-                msg_reply = msg_event.msg_format("strMrPropGold_2", t_value)
-            game_work.upsert_info(msg_reply)
-            if prop in cls.direct_use:
-                propReg.apply(msg_event, prop, user_id, user_id)
-            msg_reply = game_work.format_reply()
-            plugin_event.reply(msg_reply)
+            plugin_event.reply(game_work.format_reply())
             return
 
 
@@ -596,26 +624,26 @@ class 烟花(BaseProp):
         prop_data = {"name": cls.name, "data": {"reactivation": 0, "draws": 1}}
         game_work.register_prop_event(prop_data)
         game_work.tmp["is_check_over"] = False
-        order_before = game_work.order.copy()
-        for pl in order_before:
+        alive = game_work.alive
+        for pl in alive:
             c_hp = game_work.players[pl]["hp"]
             game_work.tmp[f"{pl}_old_hp"] = c_hp
             game_work.tmp[f"{pl}_new_hp"] = c_hp
             if random.randint(1, 2) == 1:
                 game_work.damage(pl, 1, game_work.shooter)
                 game_work.tmp[f"{pl}_new_hp"] = game_work.tmp["new_hp"]
-        cls.explosion(msg_event, order_before)
+        cls.explosion(msg_event, alive)
         game_work.unregister_prop_event(prop_name=cls.name)
         situation = [
             f"{game_work.get_name(pl)}[hp {game_work.tmp[f'{pl}_old_hp']}->{game_work.tmp[f'{pl}_new_hp']}]."
-            for pl in order_before
+            for pl in alive
             if game_work.tmp[f"{pl}_old_hp"] != game_work.tmp[f"{pl}_new_hp"]
         ]
         situation_str = "\n".join(situation)
         if not game_work.flag_over:
             game_work.upsert_info(situation_str)
             draws = prop_data["data"]["draws"]
-            for pl in game_work.order:
+            for pl in game_work.alive:
                 game_work.draw_prop(pl, draws)
         return True
 
@@ -629,12 +657,12 @@ class 烟花(BaseProp):
         current_data["data"]["draws"] += 1
 
     @classmethod
-    def explosion(cls, msg_event, order_before):
+    def explosion(cls, msg_event, alive):
         game_work = GameWork.from_event(msg_event)
         current_data = game_work.get_prop_data(prop_name=cls.name)[0]
         while current_data["data"]["reactivation"] > 0:
             current_data["data"]["reactivation"] -= 1
-            for pl in order_before:
+            for pl in alive:
                 if random.randint(1, 3) != 3:
                     game_work.damage(pl, 1, game_work.shooter)
                     game_work.tmp[f"{pl}_new_hp"] = game_work.tmp["new_hp"]
@@ -659,7 +687,7 @@ class 和你爆了(BaseProp):
         t_value = {}
         link = msg_event.msg_format("strMrLink")
         pls_dice = {}
-        for pl in game_work.order:
+        for pl in game_work.alive:
             pls_dice[pl] = random.randint(1, 6)
         max_dice = max(pls_dice.values())
         max_dice_pl = [pl for pl, v in pls_dice.items() if v == max_dice]

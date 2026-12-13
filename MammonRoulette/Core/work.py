@@ -96,6 +96,10 @@ class GameWork:
     def flag_over(self) -> bool:  # 游戏结束标识
         return self.game["over"]
 
+    @property
+    def alive(self) -> list:  # 存活玩家
+        return [user_id for user_id in self.order if not self.players[user_id].get("is_dead", False)]
+
     @classmethod
     def from_event(cls, msg_event) -> "GameWork":
         game = msg_event.val["game"]
@@ -125,14 +129,15 @@ class GameWork:
         return self.players[user_id]["name"]
 
     def get_target(self, target=None):  # 获取目标ID
+        alive = self.alive
         if not target:
-            target = self.order[(self.order.index(self.shooter) + 1) % len(self.order)]
-        elif target not in self.order:
-            target = int(target)
-            if target > len(self.order) or target < 1:
-                return
-            target = self.order[target - 1]
-        return target
+            return alive[(alive.index(self.shooter) + 1) % len(alive)]
+        if target in alive:
+            return target
+        target = int(target)
+        if target > len(alive) or target < 1:
+            return
+        return alive[target - 1]
 
     def get_state(self):  # 获取状态切片
         t_players = []
@@ -145,7 +150,7 @@ class GameWork:
                 props=tuple(pl["props"]),
                 effects=tuple((name, data["stacks"]) for name, data in pl["effects_event"].items()),
                 is_shooter=(user_id == self.shooter),
-                is_dead=(user_id not in self.order),
+                is_dead=pl.get("is_dead", False),
             )
             t_players.append(pv)
             if user_id == self.shooter:
@@ -165,7 +170,7 @@ class GameWork:
             shooter=self.shooter,
             order=tuple(self.order),
             player_count=len(self.players),
-            alive_count=len(self.order),
+            alive_count=len(self.alive),
             ammo_live=self.ammo_live if self.ammo_visible else -1,
             ammo_blank=self.ammo_blank if self.ammo_visible else -1,
             ammo_total=(self.ammo_live + self.ammo_blank) if self.ammo_visible else -1,
@@ -235,7 +240,7 @@ class GameWork:
                         "tShooter": self.msg_event.msg_format(
                             "strMrGameShooter",
                             {
-                                "tGamblerIdx": self.order.index(self.shooter) + 1,
+                                "tGamblerIdx": self.alive.index(self.shooter) + 1,
                                 "tGamblerName": self.get_name(),
                             },
                         )
@@ -381,11 +386,12 @@ class GameWork:
             "hp": 3,
             "actions": 0,
             "props": [],
+            "effects_event": {},
             "kills": 0,
             "suicide": False,
             "surrender": False,
             "points_mult": 0,
-            "effects_event": {},
+            "is_dead": False,
             "bot_model": bot_model,
         }
         self.mode.join(self.msg_event, user_id)
@@ -513,7 +519,7 @@ class GameWork:
         pl_target["hp"] -= dmg
         self.tmp["new_hp"] = pl_target["hp"]
         self.tmp["is_dead"] = False
-        if pl_target["hp"] <= 0 and target in self.order and is_check_dead:
+        if pl_target["hp"] <= 0 and not pl_target["is_dead"] and is_check_dead:
             self.tmp["is_dead"] = True
             self.dead(target, source)
         return
@@ -542,7 +548,7 @@ class GameWork:
             )
         if target == self.shooter:
             self.switch()
-        self.order.remove(target)
+        pl_target["is_dead"] = True
         self.handle_event(
             Moment.DEAD,
             target=target,
@@ -567,9 +573,12 @@ class GameWork:
         return
 
     def switch(self):
+        if self.flag_over:
+            return
         shooter = self.shooter
+        alive = self.alive
         while True:
-            shooter = self.order[(self.order.index(shooter) + 1) % len(self.order)]
+            shooter = alive[(alive.index(shooter) + 1) % len(alive)]
             pl_shooter = self.players[shooter]
             pl_shooter["actions"] += 1
             if pl_shooter["actions"] > 0:
@@ -585,10 +594,11 @@ class GameWork:
             return True
         self.tmp["is_check_over"] = True
         flag_over = self.mode.try_over(self.msg_event)
-        if len(self.order) == 1:
-            self.upsert_info(self.msg_event.msg_format("strMrGameOver", {"tWinnerName": self.get_name(self.order[0])}))
+        alive = self.alive
+        if len(alive) == 1:
+            self.upsert_info(self.msg_event.msg_format("strMrGameOver", {"tWinnerName": self.get_name(alive[0])}))
             flag_over = True
-        elif len(self.order) < 1:
+        elif len(alive) < 1:
             self.upsert_info(self.msg_event.msg_format("strMrGameTied"))
             flag_over = True
         if flag_over:
@@ -601,7 +611,7 @@ class GameWork:
             for pl in self.players:
                 pl_target = self.players[pl]
                 mult = pl_target["points_mult"] + pl_target["kills"]
-                if pl not in self.order:
+                if pl_target["is_dead"]:
                     mult -= 1
                     wl = "losses"
                 else:

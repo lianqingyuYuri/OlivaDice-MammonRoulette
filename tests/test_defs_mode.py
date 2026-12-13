@@ -152,7 +152,6 @@ def test_monopoly_start_join_try_over_damage(monkeypatch, roulette_db):
     game, msg_event, work = work_for("大富翁", [("u1", 2), ("u2", 2)], shooter="u1")
     MR.Core.registry.modeReg.get("大富翁").start(msg_event)
     assert game["data"]["modify"]["gold"] == 0
-    assert game["data"]["modify"]["order_copy"] == ["u1", "u2"]
     assert len(game["data"]["players"]["u1"]["props"]) == 2
 
     MR.Core.registry.modeReg.get("大富翁").join(msg_event, "u2")
@@ -161,7 +160,9 @@ def test_monopoly_start_join_try_over_damage(monkeypatch, roulette_db):
     assert MR.Core.registry.modeReg.get("大富翁").try_over(msg_event) is False
     game["data"]["players"]["u1"]["props"] = ["金币"] * 6
     assert MR.Core.registry.modeReg.get("大富翁").try_over(msg_event) is True
-    assert work.order == ["u1"]
+    assert work.order == ["u1", "u2"]
+    assert game["data"]["players"]["u1"]["is_dead"] is False
+    assert game["data"]["players"]["u2"]["is_dead"] is True
 
     work.tmp.update({"is_attack_me": False, "source": "u1", "dmg": 1})
     before = len(game["data"]["players"]["u1"]["props"])
@@ -173,24 +174,25 @@ def test_monopoly_dead_loan_revives(monkeypatch):
     monkeypatch.setattr(random, "choice", lambda seq: seq[0])
     monkeypatch.setattr(random, "randint", RandSeq([2]))
     game, msg_event, work = work_for("大富翁", [("u1", 2), ("u2", 2)], shooter="u1")
-    game["data"]["modify"]["order_copy"] = ["u1", "u2"]
     game["data"]["modify"]["gold"] = 0
+    game["data"]["players"]["u2"]["is_dead"] = True
     game["data"]["players"]["u2"]["props"] = ["金币", "金币", "金币"]
     work.tmp.update({"target": "u2", "source": "u1", "is_attack_me": False})
     MR.Core.registry.modeReg.get("大富翁").dead(msg_event)
     assert game["data"]["players"]["u2"]["hp"] == 2
     assert game["data"]["players"]["u1"]["props"].count("金币") == 2
     assert game["data"]["order"] == ["u1", "u2"]
+    assert game["data"]["players"]["u2"]["is_dead"] is False
     assert game["data"]["modify"]["gold"] == 1
 
 
-def test_monopoly_dead_surrender_removes_from_copy():
+def test_monopoly_dead_surrender_keeps_dead():
     game, msg_event, work = work_for("大富翁", [("u1", 2), ("u2", 2)], shooter="u1")
-    game["data"]["modify"]["order_copy"] = ["u1", "u2"]
     game["data"]["players"]["u2"]["surrender"] = True
+    game["data"]["players"]["u2"]["is_dead"] = True
     work.tmp.update({"target": "u2", "source": "u1", "is_attack_me": True})
     MR.Core.registry.modeReg.get("大富翁").dead(msg_event)
-    assert "u2" not in game["data"]["modify"]["order_copy"]
+    assert game["data"]["players"]["u2"]["is_dead"] is True
 
 
 def test_gold_damage_skip_when_already_compensated():
@@ -265,32 +267,34 @@ def test_monopoly_dead_no_gold(monkeypatch):
     monkeypatch.setattr(random, "choice", lambda seq: seq[0])
     monkeypatch.setattr(random, "randint", RandSeq([2]))
     game, msg_event, work = work_for("大富翁", [("u1", 2), ("u2", 2)], shooter="u1")
-    game["data"]["modify"]["order_copy"] = ["u1", "u2"]
     game["data"]["modify"]["gold"] = 0
+    game["data"]["players"]["u2"]["is_dead"] = True
     work.tmp.update({"target": "u2", "source": "u1", "is_attack_me": False})
     MR.Core.registry.modeReg.get("大富翁").dead(msg_event)
     assert game["data"]["players"]["u2"]["hp"] == 2
     assert game["data"]["order"] == ["u1", "u2"]
+    assert game["data"]["players"]["u2"]["is_dead"] is False
 
 
 def test_monopoly_dead_self_attack_skips_loot(monkeypatch):
     monkeypatch.setattr(random, "choice", lambda seq: seq[0])
     monkeypatch.setattr(random, "randint", RandSeq([2]))
     game, msg_event, work = work_for("大富翁", [("u1", 2), ("u2", 2)], shooter="u1")
-    game["data"]["modify"]["order_copy"] = ["u1", "u2"]
     game["data"]["modify"]["gold"] = 0
+    game["data"]["players"]["u2"]["is_dead"] = True
     game["data"]["players"]["u2"]["props"] = ["金币", "金币", "金币"]
     work.tmp.update({"target": "u2", "source": "u1", "is_attack_me": True})
     MR.Core.registry.modeReg.get("大富翁").dead(msg_event)
     assert game["data"]["players"]["u2"]["props"].count("金币") == 1
+    assert game["data"]["players"]["u2"]["is_dead"] is False
 
 
 def test_monopoly_dead_jackpot_win(monkeypatch):
     monkeypatch.setattr(random, "choice", lambda seq: seq[0])
     monkeypatch.setattr(random, "randint", RandSeq([1, 5]))
     game, msg_event, work = work_for("大富翁", [("u1", 2), ("u2", 2)], shooter="u1")
-    game["data"]["modify"]["order_copy"] = ["u1", "u2"]
     game["data"]["modify"]["gold"] = 2
+    game["data"]["players"]["u2"]["is_dead"] = True
     game["data"]["players"]["u2"]["props"] = ["金币"]
     work.tmp.update({"target": "u2", "source": "u1", "is_attack_me": True})
     MR.Core.registry.modeReg.get("大富翁").dead(msg_event)

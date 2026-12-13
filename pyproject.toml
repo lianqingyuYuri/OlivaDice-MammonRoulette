@@ -38,7 +38,7 @@ testpaths = ["tests"]
 addopts = "--strict-markers"
 
 [tool.coverage.run]
-source = ["MammonRoulette"]
+source = ["MammonRoulette", "MammonRouletteServer"]
 branch = true
 relative_files = true
 

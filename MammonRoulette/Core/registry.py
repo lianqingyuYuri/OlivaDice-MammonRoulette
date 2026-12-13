@@ -282,10 +282,16 @@ class BotRegistry(Registry[str]):
 
     _entries: dict[str, Entry[str]]
 
-    def botDef(self):
+    def botDef(self, helpDocDefault: dict | None = None, strCustomDefault: dict | None = None):
         """注册BOT"""
+        helpDocDefault = helpDocDefault if helpDocDefault is not None else {}
+        strCustomDefault = strCustomDefault if strCustomDefault is not None else {}
 
         def decorator(bot_cls: type[MR.Core.base.BaseBot]):
+            MR.custom.dictHelpDocTemplate["default"].update(helpDocDefault)
+            for field, (note, msg) in strCustomDefault.items():
+                MR.custom.dictStrCustomNote[field] = note
+                MR.custom.dictStrCustomTemplate["default"][field] = msg
             bot_cls.init()
             MR.custom.dictBotCustom["default"][bot_cls.name] = {"allowed": bot_cls.allowed}
             self.attach(bot_cls.name, NameFilter(bot_cls))
@@ -315,13 +321,19 @@ class BotRegistry(Registry[str]):
     def list(self) -> list[str]:
         return list(self._entries.keys())
 
-    # def load_all(self) -> None:
-    #     for entry in self._entries.values():
-    #         entry.filters[0].def_cls.load()
+    def can_join(self, msg_event: MsgEvent, bot_name: str) -> bool:
+        """判断BOT是否可以加入游戏。"""
+        bot_cls = self.get(bot_name)
+        if bot_cls is MR.Core.base.BaseBot:
+            return False
+        return bot_cls.can_join(msg_event)
 
-    # def save_all(self) -> None:
-    #     for entry in self._entries.values():
-    #         entry.filters[0].def_cls.save()
+    def join_refused(self, msg_event: MsgEvent, bot_name: str) -> str:
+        """返回BOT自身拒绝加入时的提示。"""
+        msg_format, t_value = self.get(bot_name).join_refused(msg_event)
+        t_value = dict(t_value)
+        t_value.update({"tBotName": bot_name, "tGameMode": msg_event.val["game"]["mode"]["name"]})
+        return msg_event.msg_format(msg_format, t_value)
 
     def action(self, msg_event: MsgEvent) -> None:
         """BOT行动循环。"""
@@ -374,6 +386,8 @@ class BotRegistry(Registry[str]):
                             )
                         )
                     game_work.shoot(target)
+                elif action.type in MR.Core.hook.actionsHook:
+                    MR.Core.hook.actionsHook[action.type].execute(msg_event, action)
                 state = game_work.get_state()
                 for f, v in memory.items():
                     setattr(state, f, v)
@@ -393,6 +407,14 @@ modeDef = modeReg.modeDef
 propDef = propReg.propDef
 effectDef = effectReg.effectDef
 botDef = botReg.botDef
+
+
+def prop_can_use(msg_event, prop_name, target: str | None = None):
+    game_work = MR.Core.work.GameWork.from_event(msg_event)
+    if target is None:
+        target = game_work.shooter
+    target = game_work.get_target(target)
+    return propReg.get(prop_name).can_use(msg_event, target)
 
 
 def init_after():

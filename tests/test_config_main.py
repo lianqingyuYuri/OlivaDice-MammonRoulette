@@ -278,6 +278,26 @@ def test_unity_reply_bot_action_branch(monkeypatch):
     assert plugin_event.replies
 
 
+def test_unity_reply_bot_action_clears_over_game(monkeypatch):
+    monkeypatch.setattr(MammonRoulette.config, "debug", 0)
+
+    def bot_action_end_game(msg_event):
+        msg_event.val["game"]["over"] = True
+
+    monkeypatch.setattr(MammonRoulette.Core.registry.botReg, "action", bot_action_end_game)
+    game = build_game("经典")
+    add_player(game, "bot_1", hp=4, actions=1, bot_model="达尔文")
+    add_player(game, "u2", hp=4, actions=0)
+    game["start"] = True
+    game["data"].update({"shooter": "bot_1", "ammo_live": 1, "ammo_blank": 1, "bullet": False})
+    main.game_data.clear()
+    main.game_data["g1"] = game
+    msg_event = FakeMsgEvent(val={}, user_id="bot_1", group_id="g1", msg="局势", allow_reply=True)
+    plugin_event = FakePluginEvent(plugin_info={"func_type": "group_message"})
+    main.unity_reply(plugin_event, None, msg_event)
+    assert main.game_data["g1"] == {}
+
+
 def test_event_poke_returns_early(monkeypatch):
     monkeypatch.setattr(main, "unity_enabled", lambda *a, **k: False)
     plugin_event = SimpleNamespace(

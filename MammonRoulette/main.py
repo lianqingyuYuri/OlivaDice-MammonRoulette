@@ -190,12 +190,14 @@ def unity_reply(plugin_event, Proc, msg_event):
             game_data = json.load(f)
     if msg_event.group_id:
         game = game_data.setdefault(msg_event.group_id, {})
-        if msg_event.user_id in game.get("data", {}).get("order", []):
+        players = game.get("data", {}).get("players", {})
+        if msg_event.user_id in players and not players[msg_event.user_id].get("is_dead", False):
             state = "play" if game["start"] else "prep"
         else:
             state = "ob"
     else:
         game = {}
+        players = {}
         state = "priv"
     msg_event.val["game"] = game
     msg_event.val["state"] = state
@@ -213,7 +215,12 @@ def unity_reply(plugin_event, Proc, msg_event):
                 msg = "退出"
             elif state == "play":
                 msg = "局势"
-        elif state == "play" and msg_event.user_id == game["data"]["shooter"] and target_id in game["data"]["order"]:
+        elif (
+            state == "play"
+            and msg_event.user_id == game["data"]["shooter"]
+            and target_id in players
+            and not players[target_id].get("is_dead", False)
+        ):
             msg = f"开枪{target_id}"
     if not msg:
         return
@@ -222,14 +229,13 @@ def unity_reply(plugin_event, Proc, msg_event):
     handler, groups = MR.command.search(msg_event)
     if handler:
         handler(plugin_event, Proc, msg_event, groups)
-        if game.get("over", False):
-            game.clear()
-        if game.get("start"):
+        if game.get("start") and not game.get("over", False):
             game_work = MR.Core.work.GameWork.from_event(msg_event)
             if game_work.flag_bot:
                 MR.Core.registry.botReg.action(msg_event)
-                msg_reply = game_work.format_reply()
-                plugin_event.reply(msg_reply)
+                plugin_event.reply(game_work.format_reply())
+        if game.get("over", False):
+            game.clear()
     if MR.config.debug:
         with open(MR.config.tmpGameDataPath, "w", encoding="utf-8") as f:
             json.dump(game_data, f, ensure_ascii=False, indent=4)

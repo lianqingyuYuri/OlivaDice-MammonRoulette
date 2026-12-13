@@ -117,6 +117,7 @@ def add_player(game, user_id, name=None, hp=3, bot_model=None, actions=0):
         "points_mult": 0,
         "effects_event": {},
         "bot_model": bot_model,
+        "is_dead": False,
     }
     return game["data"]["players"][user_id]
 

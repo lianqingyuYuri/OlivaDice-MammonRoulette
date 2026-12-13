@@ -1,9 +1,10 @@
 # -*- encoding: utf-8 -*-
 """Core/registry.py 的注册器与过滤器单元测试。"""
 
-from MammonRoulette.Core.base import BaseBot, BaseEffect, BaseMode, BaseProp
 from AmorLib import HandlerFilter
+from fakes import FakeMsgEvent, add_player, build_game, msg_event_for
 
+from MammonRoulette.Core.base import BaseBot, BaseEffect, BaseMode, BaseProp
 from MammonRoulette.Core.registry import (
     BotRegistry,
     CommandRegistry,
@@ -14,8 +15,6 @@ from MammonRoulette.Core.registry import (
     PlStateFilter,
     PropRegistry,
 )
-
-from fakes import FakeMsgEvent, add_player, build_game, msg_event_for
 
 
 def test_pl_state_filter():
@@ -147,6 +146,45 @@ def test_bot_registry_get_and_def():
     registry.botDef()(DemoBot)
     assert registry.get("测试BOT") is DemoBot
     assert registry.list() == ["测试BOT"]
+
+
+def test_bot_registry_can_join_rejects_unregistered():
+    registry = BotRegistry()
+    assert registry.can_join(FakeMsgEvent(val={"game": {"mode": {"name": "经典"}, "seats": 2}}), "不存在") is False
+
+
+def test_bot_registry_can_join_and_join_refused():
+    registry = BotRegistry()
+
+    class DemoBot(BaseBot):
+        name = "拒绝BOT"
+
+        @classmethod
+        def can_join(cls, msg_event):
+            return False
+
+    registry.botDef()(DemoBot)
+    event = FakeMsgEvent(val={"game": {"mode": {"name": "经典"}, "seats": 3}})
+    assert registry.can_join(event, "拒绝BOT") is False
+    assert "拒绝BOT" in registry.join_refused(event, "拒绝BOT")
+
+
+def test_bot_def_injects_helpdoc_and_str_custom():
+    import MammonRoulette as MR
+
+    registry = BotRegistry()
+
+    class DemoBot(BaseBot):
+        name = "注入BOT"
+
+    registry.botDef(
+        helpDocDefault={"恶赌 注入命令": "注入帮助"},
+        strCustomDefault={"strMrDemoBotJoinRefused": ("注入说明", "{tBotName}无法加入注入对局.")},
+    )(DemoBot)
+    assert registry.get("注入BOT") is DemoBot
+    assert MR.custom.dictHelpDocTemplate["default"]["恶赌 注入命令"] == "注入帮助"
+    assert MR.custom.dictStrCustomNote["strMrDemoBotJoinRefused"] == "注入说明"
+    assert MR.custom.dictStrCustomTemplate["default"]["strMrDemoBotJoinRefused"] == "{tBotName}无法加入注入对局."
 
 
 class _AnyFilter(HandlerFilter[str]):
