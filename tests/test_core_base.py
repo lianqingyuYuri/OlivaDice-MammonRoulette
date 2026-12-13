@@ -28,6 +28,7 @@ def test_base_classes_have_empty_defaults():
     assert BaseProp.apply(None, None) is False
     assert BaseProp.can_use(None, None) is True
     assert BaseEffect.apply(None, None, 0) is False
+    assert BaseBot.can_join(None) is True
     with pytest.raises(NotImplementedError):
         BaseBot.decide(None, None, {})
 

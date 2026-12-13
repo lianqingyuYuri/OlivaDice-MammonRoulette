@@ -11,7 +11,7 @@ from .features import FEATURE_DIM, MAX_ACTIONS
 
 
 class ActorCritic(nn.Module):
-    def __init__(self, input_dim: int = FEATURE_DIM, action_dim: int = MAX_ACTIONS, hidden: int = 512):
+    def __init__(self, input_dim: int = FEATURE_DIM, action_dim: int = MAX_ACTIONS, hidden: int = 256):
         super().__init__()
         self.fc1 = nn.Linear(input_dim, hidden)
         self.fc2 = nn.Linear(hidden, hidden)

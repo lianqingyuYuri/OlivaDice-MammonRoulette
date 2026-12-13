@@ -5,9 +5,9 @@ from __future__ import annotations
 
 from typing import Protocol, cast
 
-from .jade import agent as agent_jade
+from .air import agent as agent_air
 
-AGENT_MODULES = (agent_jade,)
+AGENT_MODULES = (agent_air,)
 
 
 class Agent(Protocol):

@@ -22,6 +22,31 @@ def app_base_dir() -> str:
     return os.path.dirname(os.path.abspath(__file__))
 
 
+def resolve_config_path(base_dir: str, configured_path: str) -> str:
+    """相对路径按 OlivaDice 根目录语义解析，不依赖进程工作目录。"""
+    configured_path = os.path.expanduser(configured_path)
+    if os.path.isabs(configured_path):
+        return os.path.normpath(configured_path)
+    current = os.path.abspath(base_dir)
+    while True:
+        candidate = os.path.normpath(os.path.join(current, configured_path))
+        if os.path.exists(candidate):
+            return candidate
+        parent = os.path.dirname(current)
+        if parent == current:
+            break
+        current = parent
+    # 默认部署结构为 <OlivaDice>/plugin/data/MammonRoulette/data/server.exe。
+    normalized = configured_path.replace("\\", "/")
+    if normalized.startswith("plugin/"):
+        current = os.path.abspath(base_dir)
+        while os.path.basename(current).lower() != "plugin" and os.path.dirname(current) != current:
+            current = os.path.dirname(current)
+        if os.path.basename(current).lower() == "plugin":
+            return os.path.normpath(os.path.join(os.path.dirname(current), configured_path))
+    return os.path.normpath(os.path.join(os.path.dirname(base_dir), configured_path))
+
+
 def read_config(base_dir: str) -> dict:
     """从 data 目录同级的 config.ini 读取桥接参数。"""
     config_dir = os.path.dirname(base_dir)
@@ -34,12 +59,13 @@ def read_config(base_dir: str) -> dict:
     }
     parser = configparser.ConfigParser()
     if os.path.isfile(config_path):
-        parser.read(config_path, encoding="utf-8")
+        parser.read(config_path, encoding="utf-8-sig")
+    configured_model_dir = parser.get("dir", "botModelDir", fallback=defaults["model_dir"])
     return {
         "host": parser.get("bridge", "host", fallback=defaults["host"]),
         "port": parser.getint("bridge", "port", fallback=defaults["port"]),
         "timeout": parser.getint("bridge", "timeout", fallback=defaults["timeout"]),
-        "model_dir": parser.get("dir", "botModelDir", fallback=defaults["model_dir"]),
+        "model_dir": resolve_config_path(base_dir, configured_model_dir),
     }
 
 
@@ -80,6 +106,7 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=config["port"])
     parser.add_argument("--model-dir", default=config["model_dir"])
     args = parser.parse_args()
+    args.model_dir = resolve_config_path(data_dir, args.model_dir)
 
     registry = AgentRegistry(model_dir=args.model_dir)
     app.config["REGISTRY"] = registry

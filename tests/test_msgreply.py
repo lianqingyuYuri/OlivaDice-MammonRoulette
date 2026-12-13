@@ -229,6 +229,23 @@ def test_join_bot_allows_disallowed_bot_in_mode_list(roulette_db, monkeypatch):
     assert any(pl["bot_model"] == "达尔文" for pl in game["data"]["players"].values())
 
 
+def test_join_air_only_allows_two_player_prop_mode(roulette_db):
+    allowed_game = build_game("道具", seats=2)
+    add_player(allowed_game, "u1", hp=5)
+    allowed_reply = FakePluginEvent()
+    msgReply.join_bot(allowed_reply, None, make_msg_event(game=allowed_game, user_id="u1", state="prep"), ("Air",))
+    assert any(pl["bot_model"] == "Air" for pl in allowed_game["data"]["players"].values())
+
+    for mode, seats in (("经典", 2), ("道具", 3)):
+        game = build_game(mode, seats=seats)
+        add_player(game, "u1", hp=5)
+        plugin_event = FakePluginEvent()
+        msgReply.join_bot(plugin_event, None, make_msg_event(game=game, user_id="u1", state="prep"), ("Air",))
+        assert not any(pl["bot_model"] == "Air" for pl in game["data"]["players"].values())
+        assert plugin_event.replies
+        assert plugin_event.replies[-1] == "Air只接受双人道具模式的对局."
+
+
 def test_join_game_delegates(roulette_db, monkeypatch):
     monkeypatch.setattr(random, "randint", RandSeq([1, 1, 1]))
     monkeypatch.setattr(random, "shuffle", lambda seq: None)

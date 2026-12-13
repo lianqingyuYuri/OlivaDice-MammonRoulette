@@ -1,14 +1,18 @@
 # -*- encoding: utf-8 -*-
 """MammonRouletteServer 服务端代码的单元测试。"""
 
-import torch
+import shutil
+from pathlib import Path
 
-from bots.jade import features
-from bots.jade import agent as jade_agent
-from bots.jade.policy import ActorCritic, greedy_action, load_policy, save_policy
+import torch
+import pytest
+
+from bots.air import agent as air_agent
+from bots.air import features
+from bots.air.policy import ActorCritic, greedy_action, load_policy, save_policy
 from bots.registry import AgentRegistry
 import server as server_module
-from server import app, app_base_dir, read_config
+from server import app, app_base_dir, read_config, resolve_config_path
 
 
 def make_state() -> dict:
@@ -19,9 +23,9 @@ def make_state() -> dict:
         "props_banned": [],
         "props_limit": 16,
         "shooter": "p0",
-        "order": ["p0"],
-        "player_count": 1,
-        "alive_count": 1,
+        "order": ["p0", "p1"],
+        "player_count": 2,
+        "alive_count": 2,
         "ammo_live": 1,
         "ammo_blank": 1,
         "ammo_total": 2,
@@ -39,7 +43,17 @@ def make_state() -> dict:
                 "effects": [],
                 "is_shooter": True,
                 "is_dead": False,
-            }
+            },
+            {
+                "id": "p1",
+                "name": "p1",
+                "hp": 5,
+                "actions": 0,
+                "props": [],
+                "effects": [],
+                "is_shooter": False,
+                "is_dead": False,
+            },
         ],
         "props_event": [],
     }
@@ -68,7 +82,7 @@ def test_policy_greedy_respects_mask():
 
 def test_policy_save_load_roundtrip(tmp_path):
     policy = ActorCritic()
-    path = tmp_path / "死玉"
+    path = tmp_path / "air"
     save_policy(policy, str(path), {"steps": 7})
     restored = ActorCritic()
     config = load_policy(restored, str(path))
@@ -78,23 +92,35 @@ def test_policy_save_load_roundtrip(tmp_path):
 
 
 def test_agent_save_load_roundtrip(tmp_path):
-    jade_agent._policy = ActorCritic()
-    jade_agent._model_dir = str(tmp_path)
-    jade_agent.save()
-    assert (tmp_path / "死玉").exists()
-    jade_agent._policy = None
-    jade_agent.load()
-    assert jade_agent._policy is not None
+    air_agent._policy = ActorCritic()
+    air_agent._model_dir = str(tmp_path)
+    air_agent._config = {"version": "air-duel-1", "props": air_agent.duel.PROPS}
+    air_agent.save()
+    assert (tmp_path / "air").exists()
+    air_agent._policy = None
+    air_agent.load()
+    assert air_agent._policy is not None
 
 
-def test_agent_registry_registers_jade(tmp_path):
+def test_agent_rejects_missing_model(tmp_path):
+    air_agent._policy = None
+    air_agent._model_dir = str(tmp_path)
+    with pytest.raises(FileNotFoundError, match="Air model not found"):
+        air_agent.load()
+
+
+def test_agent_registry_registers_air(tmp_path):
+    source = Path(__file__).resolve().parents[1] / "training" / "air" / "air"
+    shutil.copyfile(source, tmp_path / "air")
     registry = AgentRegistry(model_dir=str(tmp_path))
-    assert registry.bot_models() == ["死玉"]
-    index = registry.act({"bot_model": "死玉", "state": make_state(), "actions": shoot_actions()})
+    assert registry.bot_models() == ["Air"]
+    index = registry.act({"bot_model": "Air", "state": make_state(), "actions": shoot_actions()})
     assert index == 0
 
 
 def test_agent_registry_rejects_unknown_bot(tmp_path):
+    source = Path(__file__).resolve().parents[1] / "training" / "air" / "air"
+    shutil.copyfile(source, tmp_path / "air")
     registry = AgentRegistry(model_dir=str(tmp_path))
     try:
         registry.act({"bot_model": "不存在", "state": make_state(), "actions": shoot_actions()})
@@ -111,13 +137,13 @@ def test_read_config(tmp_path):
     config.write_text(
         "[bridge]\nhost = 127.0.0.2\nport = 9090\ntimeout = 7\n"
         "[dir]\nbotModelDir = botModel\n",
-        encoding="utf-8",
+        encoding="utf-8-sig",
     )
     result = read_config(str(data_dir))
     assert result["host"] == "127.0.0.2"
     assert result["port"] == 9090
     assert result["timeout"] == 7
-    assert result["model_dir"] == "botModel"
+    assert result["model_dir"] == str(tmp_path / "botModel")
 
 
 def test_read_config_defaults_when_missing(tmp_path):
@@ -126,6 +152,15 @@ def test_read_config_defaults_when_missing(tmp_path):
     assert result["port"] == 8080
     assert result["timeout"] == 10
     assert result["model_dir"] == str(tmp_path / "botModel")
+
+
+def test_resolve_model_path_from_deployed_exe_layout(tmp_path):
+    root = tmp_path / "OlivaDice"
+    data_dir = root / "plugin" / "data" / "MammonRoulette" / "data"
+    model_dir = root / "plugin" / "data" / "MammonRoulette" / "botModel"
+    data_dir.mkdir(parents=True)
+    model_dir.mkdir()
+    assert resolve_config_path(str(data_dir), "plugin/data/MammonRoulette/botModel") == str(model_dir)
 
 
 def test_app_base_dir_frozen_path(monkeypatch):
@@ -146,7 +181,7 @@ def test_server_main_wiring(monkeypatch):
     monkeypatch.setattr(server_module.app, "run", lambda **kwargs: calls.update(kwargs))
     monkeypatch.setattr(server_module.sys, "argv", ["server.py"])
     server_module.main()
-    assert calls["model_dir"] == "m"
+    assert calls["model_dir"] == str(Path(server_module.app_base_dir()).parent / "m")
     assert calls["host"] == "127.0.0.1"
     assert calls["port"] == 1234
 
@@ -158,7 +193,7 @@ class _FakeRegistry:
         self.index = index
 
     def bot_models(self):
-        return ["死玉"]
+        return ["Air"]
 
     def act(self, payload):
         return self.index
@@ -168,14 +203,14 @@ def test_server_health(monkeypatch):
     monkeypatch.setitem(app.config, "REGISTRY", _FakeRegistry())
     response = app.test_client().get("/health")
     assert response.status_code == 200
-    assert response.get_json()["bot_models"] == ["死玉"]
+    assert response.get_json()["bot_models"] == ["Air"]
 
 
 def test_server_act_returns_index(monkeypatch):
     monkeypatch.setitem(app.config, "REGISTRY", _FakeRegistry(index=0))
     response = app.test_client().post(
         "/act",
-        json={"bot_model": "死玉", "state": make_state(), "actions": shoot_actions()},
+        json={"bot_model": "Air", "state": make_state(), "actions": shoot_actions()},
     )
     assert response.status_code == 200
     assert response.get_json() == {"index": 0}
@@ -192,7 +227,7 @@ def test_server_act_rejects_out_of_range_index(monkeypatch):
     monkeypatch.setitem(app.config, "REGISTRY", _FakeRegistry(index=99))
     response = app.test_client().post(
         "/act",
-        json={"bot_model": "死玉", "state": make_state(), "actions": shoot_actions()},
+        json={"bot_model": "Air", "state": make_state(), "actions": shoot_actions()},
     )
     assert response.status_code == 500
     assert "error" in response.get_json()
@@ -206,7 +241,7 @@ def test_server_act_returns_error_on_agent_exception(monkeypatch):
     monkeypatch.setitem(app.config, "REGISTRY", ExplodingRegistry())
     response = app.test_client().post(
         "/act",
-        json={"bot_model": "死玉", "state": make_state(), "actions": shoot_actions()},
+        json={"bot_model": "Air", "state": make_state(), "actions": shoot_actions()},
     )
     assert response.status_code == 500
     assert response.get_json()["error"] == "boom"

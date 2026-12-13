@@ -15,9 +15,14 @@ if (-not (Test-Path -LiteralPath $Python)) {
     & $BasePython -m venv $BuildVenv
 }
 
-Write-Host "[build] installing minimal dependencies"
-& $Python -m pip install --upgrade pip
-& $Python -m pip install flask torch numpy pyinstaller pyinstaller-hooks-contrib
+& $Python -c "import flask, torch, numpy, PyInstaller" 2>$null
+$DependenciesReady = $LASTEXITCODE -eq 0
+if (-not $DependenciesReady) {
+    Write-Host "[build] installing minimal dependencies"
+    & $Python -m pip install flask torch numpy pyinstaller pyinstaller-hooks-contrib
+} else {
+    Write-Host "[build] dependencies already available"
+}
 
 Write-Host "[build] running pyinstaller"
 & $PyInstaller --noconfirm --clean --onefile --console `
