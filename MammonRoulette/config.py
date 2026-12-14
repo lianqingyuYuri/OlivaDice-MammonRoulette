@@ -23,7 +23,7 @@ configPath = "plugin/data/MammonRoulette/config.ini"
 
 dbPath = "plugin/data/MammonRoulette/Roulette.db"
 tmpGameDataPath = "plugin/tmp/MammonRoulette_data.json"
-botModelDir = "plugin/data/MammonRoulette/botModel"
+botModelDir = "plugin/data/MammonRoulette/data/botModel"
 
 bridgeHost = "127.0.0.1"
 bridgePort = 8080
@@ -39,7 +39,7 @@ def initConfig(Proc):
     with IniConfig(configPath) as cfg:
         dbPath = cfg.get("path", "dbPath", "plugin/data/MammonRoulette/Roulette.db")
         tmpGameDataPath = cfg.get("path", "tmpGameDataPath", "plugin/tmp/MammonRoulette_data.json")
-        botModelDir = cfg.get("dir", "botModelDir", "plugin/data/MammonRoulette/botModel")
+        botModelDir = cfg.get("dir", "botModelDir", "plugin/data/MammonRoulette/data/botModel")
         bridgeHost = cfg.get("bridge", "host", "127.0.0.1")
         bridgePort = cfg.getint("bridge", "port", 8080)
         botTimeout = cfg.getint("bridge", "timeout", 10)
@@ -53,7 +53,7 @@ def readConfig(Proc):
     with IniConfig(configPath) as cfg:
         dbPath = cfg.get("path", "dbPath", "plugin/data/MammonRoulette/Roulette.db")
         tmpGameDataPath = cfg.get("path", "tmpGameDataPath", "plugin/tmp/MammonRoulette_data.json")
-        botModelDir = cfg.get("dir", "botModelDir", "plugin/data/MammonRoulette/botModel")
+        botModelDir = cfg.get("dir", "botModelDir", "plugin/data/MammonRoulette/data/botModel")
         bridgeHost = cfg.get("bridge", "host", "127.0.0.1")
         bridgePort = cfg.getint("bridge", "port", 8080)
         botTimeout = cfg.getint("bridge", "timeout", 10)

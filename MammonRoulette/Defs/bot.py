@@ -9,7 +9,7 @@
 """
 
 from ..Core.base import BaseBot, BotAction, GameState, PlayerView
-from ..Core.registry import botDef, prop_can_use
+from ..Core.registry import bot_can_access, botDef, prop_can_use
 
 
 @botDef()
@@ -94,11 +94,16 @@ class Air(BaseBot):
 
     @classmethod
     def can_join(cls, msg_event) -> bool:
+        if not bot_can_access(cls.name):
+            msg_event.val["bot_can_access"] = False
+            return False
         game = msg_event.val.get("game", {})
         return game.get("mode", {}).get("name") == "道具" and game.get("seats") == 2
 
     @classmethod
     def join_refused(cls, msg_event) -> tuple[str, dict]:
+        if not msg_event.val.get("bot_can_access", True):
+            return "strMrBotAirJoinRefused", {}
         return "strMrBotAirJoinRefused", {}
 
     @classmethod
