@@ -351,7 +351,7 @@ class BaseBot:
 
     @classmethod
     def join_refused(cls, msg_event) -> tuple[str, dict]:
-        return "strMrBotNotAllowed", {}
+        return "strMrBotJoinRefused", {}
 
     @classmethod
     def init(cls):

@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from fakes import add_player, build_game, msg_event_for
 
 from MammonRoulette.Core.base import requests as bridge_requests
+from MammonRoulette.Core.registry import bot_can_access, requests as registry_requests
 from MammonRoulette.Core.work import GameWork
 
 
@@ -22,6 +23,34 @@ def bridge_game(bullet=True, bullet_visible=True, enemy=True):
 
 def fake_response(status_code, index):
     return SimpleNamespace(status_code=status_code, json=lambda: {"index": index})
+
+
+def health_response(status_code=200, ok=True, bot_models=None):
+    payload = {"ok": ok, "bot_models": ["Air"] if bot_models is None else bot_models}
+    return SimpleNamespace(status_code=status_code, json=lambda: payload)
+
+
+def test_can_access_accepts_loaded_model(monkeypatch):
+    monkeypatch.setattr(registry_requests, "get", lambda *a, **k: health_response())
+    assert bot_can_access("Air") is True
+
+
+def test_can_access_rejects_unavailable_model(monkeypatch):
+    monkeypatch.setattr(registry_requests, "get", lambda *a, **k: health_response(bot_models=[]))
+    assert bot_can_access("Air") is False
+    monkeypatch.setattr(registry_requests, "get", lambda *a, **k: health_response(ok=False))
+    assert bot_can_access("Air") is False
+
+
+def test_can_access_rejects_bad_response_and_network_error(monkeypatch):
+    monkeypatch.setattr(registry_requests, "get", lambda *a, **k: health_response(status_code=500))
+    assert bot_can_access("Air") is False
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("connection refused")
+
+    monkeypatch.setattr(registry_requests, "get", boom)
+    assert bot_can_access("Air") is False
 
 
 def test_request_action_maps_valid_index(monkeypatch):

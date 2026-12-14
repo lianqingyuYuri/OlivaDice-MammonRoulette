@@ -13,6 +13,7 @@ from __future__ import annotations
 import re
 from typing import Any, Protocol, cast
 
+import requests
 from AmorLib import STRING_ROW, Entry, HandlerFilter, MsgEvent, Registry
 
 import MammonRoulette as MR
@@ -88,10 +89,7 @@ class NameFilter(HandlerFilter[str]):
         return name == self.def_cls.name
 
 
-# endregion
-
-
-# region 模式注册
+#  模式注册
 class ModeRegistry(Registry[str]):
     """以模式名为键注册模式，模式类挂在过滤器上，运行期按对局模式名派发。"""
 
@@ -166,10 +164,7 @@ class ModeRegistry(Registry[str]):
         return
 
 
-# endregion
-
-
-# region 道具注册
+#  道具注册
 class PropRegistry(Registry[str]):
     """以道具名为键注册道具，道具类挂在过滤器上。"""
 
@@ -223,10 +218,7 @@ class PropRegistry(Registry[str]):
         return
 
 
-# endregion
-
-
-# region 效果注册
+#  效果注册
 class EffectRegistry(Registry[str]):
     """以效果名为键注册效果，效果类挂在过滤器上。"""
 
@@ -273,10 +265,7 @@ class EffectRegistry(Registry[str]):
         return list(self._entries.keys())
 
 
-# endregion
-
-
-# region BOT注册
+#  BOT注册
 class BotRegistry(Registry[str]):
     """以BOT名为键注册BOT，BOT类挂在过滤器上。"""
 
@@ -415,6 +404,19 @@ def prop_can_use(msg_event, prop_name, target: str | None = None):
         target = game_work.shooter
     target = game_work.get_target(target)
     return propReg.get(prop_name).can_use(msg_event, target)
+
+
+def bot_can_access(bot_model: str) -> bool:
+    """检查桥接服务是否可访问且已加载指定 BOT 模型。"""
+    accessible = False
+    try:
+        response = requests.get(f"http://{MR.config.bridgeHost}:{MR.config.bridgePort}/health", timeout=MR.config.botTimeout)
+        if response.status_code == 200:
+            payload = response.json()
+            accessible = bool(payload.get("ok")) and bot_model in payload.get("bot_models", [])
+    except Exception:
+        accessible = False
+    return accessible
 
 
 def init_after():

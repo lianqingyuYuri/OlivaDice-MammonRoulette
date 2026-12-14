@@ -6,7 +6,27 @@ from fakes import add_player, build_game, msg_event_for
 from MammonRoulette.Core.base import BaseBot, BotAction
 from MammonRoulette.Core.registry import BotRegistry, botReg, effectReg
 from MammonRoulette.Core.work import GameWork
-from MammonRoulette.Defs.bot import prop_can_use
+from MammonRoulette.Defs.bot import Air, prop_can_use
+
+
+def test_air_can_join_checks_access_before_game_constraints(monkeypatch):
+    checks = []
+
+    def can_access(bot_model):
+        checks.append(bot_model)
+        return False
+
+    monkeypatch.setattr("MammonRoulette.Defs.bot.bot_can_access", can_access)
+    msg_event = msg_event_for(build_game("经典", seats=3))
+    assert Air.can_join(msg_event) is False
+    assert msg_event.val["bot_can_access"] is False
+    assert checks == ["Air"]
+
+
+def test_air_can_join_checks_constraints_after_access(monkeypatch):
+    monkeypatch.setattr("MammonRoulette.Defs.bot.bot_can_access", lambda bot_model: True)
+    assert Air.can_join(msg_event_for(build_game("道具", seats=2))) is True
+    assert Air.can_join(msg_event_for(build_game("经典", seats=2))) is False
 
 
 def bot_game(props, enemy_hp=4, bullet=1, bullet_visible=True, props_limit=12, with_enemy=True):

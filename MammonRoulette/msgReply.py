@@ -278,7 +278,7 @@ def join_bot(plugin_event, Proc, msg_event, groups):
     bot_allowed = dictBotCustom[bot_hash][bot_name]["allowed"]
     bots_allowed = dictModeCustom[bot_hash][mode_name]["bots_allowed"]
     if not (bot_allowed or bot_name in bots_allowed):
-        plugin_event.reply(msg_event.msg_format("strMrBotNotAllowed", {"tBotName": bot_name, "tGameMode": mode_name}))
+        plugin_event.reply(msg_event.msg_format("strMrBotJoinRefused", {"tBotName": bot_name, "tGameMode": mode_name}))
         return
     if not botReg.can_join(msg_event, bot_name):
         plugin_event.reply(botReg.join_refused(msg_event, bot_name))

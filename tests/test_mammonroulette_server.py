@@ -175,12 +175,44 @@ def test_read_config(tmp_path):
     assert result["model_dir"] == str(tmp_path / "botModel")
 
 
-def test_read_config_defaults_when_missing(tmp_path):
-    result = read_config(str(tmp_path))
-    assert result["host"] == "127.0.0.1"
-    assert result["port"] == 8080
-    assert result["timeout"] == 10
-    assert result["model_dir"] == str(tmp_path / "botModel")
+def test_read_config_rejects_missing_file(tmp_path):
+    with pytest.raises(FileNotFoundError, match="required config file not found"):
+        read_config(str(tmp_path))
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "[bridge]\nhost = 127.0.0.1\nport = 8080\ntimeout = 10\n",
+        "[dir]\nbotModelDir = data/botModel\n",
+        "[bridge]\nhost = 127.0.0.1\nport = invalid\ntimeout = 10\n[dir]\nbotModelDir = data/botModel\n",
+    ],
+)
+def test_read_config_rejects_incomplete_or_invalid_values(tmp_path, content):
+    (tmp_path / "config.ini").write_text(content, encoding="utf-8")
+    with pytest.raises(ValueError, match="invalid or incomplete config file"):
+        read_config(str(tmp_path))
+
+
+@pytest.mark.parametrize(
+    "key, value, message",
+    [
+        ("host", "", "bridge.host must not be empty"),
+        ("port", "0", "bridge.port must be between"),
+        ("timeout", "0", "bridge.timeout must be greater than 0"),
+        ("botModelDir", "", "dir.botModelDir must not be empty"),
+    ],
+)
+def test_read_config_rejects_invalid_ranges_and_empty_values(tmp_path, key, value, message):
+    values = {"host": "127.0.0.1", "port": "8080", "timeout": "10", "botModelDir": "data/botModel"}
+    values[key] = value
+    (tmp_path / "config.ini").write_text(
+        f"[bridge]\nhost = {values['host']}\nport = {values['port']}\ntimeout = {values['timeout']}\n"
+        f"[dir]\nbotModelDir = {values['botModelDir']}\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match=message):
+        read_config(str(tmp_path))
 
 
 def test_resolve_model_path_from_deployed_exe_layout(tmp_path):

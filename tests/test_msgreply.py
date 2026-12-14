@@ -229,7 +229,27 @@ def test_join_bot_allows_disallowed_bot_in_mode_list(roulette_db, monkeypatch):
     assert any(pl["bot_model"] == "达尔文" for pl in game["data"]["players"].values())
 
 
-def test_join_air_only_allows_two_player_prop_mode(roulette_db):
+def test_join_air_unavailable_refuses_without_retry(roulette_db, monkeypatch):
+    calls = []
+
+    def offline(url, **kwargs):
+        calls.append(url)
+        raise ConnectionError("offline")
+
+    monkeypatch.setattr("MammonRoulette.Core.registry.requests.get", offline)
+    game = build_game("道具", seats=2)
+    add_player(game, "u1", hp=5)
+    event = make_msg_event(game=game, state="prep")
+    reply = FakePluginEvent()
+    msgReply.join_bot(reply, None, event, ("Air",))
+    assert len(calls) == 1 and calls[0].endswith("/health")
+    assert event.val["bot_can_access"] is False
+    assert game["data"]["order"] == ["u1"]
+    assert len(reply.replies) == 1 and reply.replies[0]
+
+
+def test_join_air_only_allows_two_player_prop_mode(roulette_db, monkeypatch):
+    monkeypatch.setattr("MammonRoulette.Defs.bot.bot_can_access", lambda bot_model: True)
     allowed_game = build_game("道具", seats=2)
     add_player(allowed_game, "u1", hp=5)
     allowed_reply = FakePluginEvent()
