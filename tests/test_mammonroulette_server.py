@@ -1,14 +1,13 @@
 # -*- encoding: utf-8 -*-
 """MammonRouletteServer 服务端代码的单元测试。"""
 
-import shutil
 from pathlib import Path
 
 import torch
 import pytest
 
 from bots.air import agent as air_agent
-from bots.air import features
+from bots.air import duel, features
 from bots.air.policy import ActorCritic, greedy_action, load_policy, save_policy
 from bots.registry import AgentRegistry
 import server as server_module
@@ -144,8 +143,7 @@ def test_agent_save_is_noop_without_policy(tmp_path):
 
 
 def test_agent_registry_registers_air(tmp_path):
-    source = Path(__file__).resolve().parents[1] / "training" / "air" / "air"
-    shutil.copyfile(source, tmp_path / "air")
+    save_policy(ActorCritic(), str(tmp_path / "air"), {"version": duel.VERSION, "props": duel.PROPS})
     registry = AgentRegistry(model_dir=str(tmp_path))
     assert registry.bot_models() == ["Air"]
     index = registry.act({"bot_model": "Air", "state": make_state(), "actions": shoot_actions()})
@@ -153,8 +151,7 @@ def test_agent_registry_registers_air(tmp_path):
 
 
 def test_agent_registry_rejects_unknown_bot(tmp_path):
-    source = Path(__file__).resolve().parents[1] / "training" / "air" / "air"
-    shutil.copyfile(source, tmp_path / "air")
+    save_policy(ActorCritic(), str(tmp_path / "air"), {"version": duel.VERSION, "props": duel.PROPS})
     registry = AgentRegistry(model_dir=str(tmp_path))
     try:
         registry.act({"bot_model": "不存在", "state": make_state(), "actions": shoot_actions()})
@@ -202,10 +199,11 @@ def test_resolve_config_path_absolute_and_fallback(tmp_path):
     assert resolve_config_path(str(tmp_path / "data"), "relative-models") == str(expected)
 
 
-def test_app_base_dir_frozen_path(monkeypatch):
+def test_app_base_dir_frozen_path(monkeypatch, tmp_path):
+    executable = tmp_path / "app" / "MammonRouletteServer.exe"
     monkeypatch.setattr("server.sys.frozen", True, raising=False)
-    monkeypatch.setattr("server.sys.executable", "C:/app/MammonRouletteServer.exe", raising=False)
-    assert app_base_dir().replace("\\", "/") == "C:/app"
+    monkeypatch.setattr("server.sys.executable", str(executable), raising=False)
+    assert app_base_dir() == str(executable.parent.resolve())
 
 
 def test_server_main_wiring(monkeypatch):
