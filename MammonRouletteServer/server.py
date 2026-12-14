@@ -48,23 +48,34 @@ def resolve_config_path(base_dir: str, configured_path: str) -> str:
 
 
 def read_config(base_dir: str) -> dict:
-    """从 exe/脚本所在目录的 config.ini 读取桥接参数。"""
-    config_dir = base_dir
-    config_path = os.path.join(config_dir, "config.ini")
-    defaults = {
-        "host": "127.0.0.1",
-        "port": 8080,
-        "timeout": 10,
-        "model_dir": os.path.join(config_dir, "botModel"),
-    }
+    """从 exe/脚本所在目录读取必需的桥接配置。"""
+    config_path = os.path.join(base_dir, "config.ini")
+    if not os.path.isfile(config_path):
+        raise FileNotFoundError(f"required config file not found: {config_path}")
+
     parser = configparser.ConfigParser()
-    if os.path.isfile(config_path):
+    try:
         parser.read(config_path, encoding="utf-8-sig")
-    configured_model_dir = parser.get("dir", "botModelDir", fallback=defaults["model_dir"])
+        host = parser.get("bridge", "host")
+        port = parser.getint("bridge", "port")
+        timeout = parser.getint("bridge", "timeout")
+        configured_model_dir = parser.get("dir", "botModelDir")
+    except (configparser.Error, KeyError, ValueError) as exc:
+        raise ValueError(f"invalid or incomplete config file: {config_path}: {exc}") from exc
+
+    if not host.strip():
+        raise ValueError(f"invalid config file: {config_path}: bridge.host must not be empty")
+    if not 1 <= port <= 65535:
+        raise ValueError(f"invalid config file: {config_path}: bridge.port must be between 1 and 65535")
+    if timeout <= 0:
+        raise ValueError(f"invalid config file: {config_path}: bridge.timeout must be greater than 0")
+    if not configured_model_dir.strip():
+        raise ValueError(f"invalid config file: {config_path}: dir.botModelDir must not be empty")
+
     return {
-        "host": parser.get("bridge", "host", fallback=defaults["host"]),
-        "port": parser.getint("bridge", "port", fallback=defaults["port"]),
-        "timeout": parser.getint("bridge", "timeout", fallback=defaults["timeout"]),
+        "host": host,
+        "port": port,
+        "timeout": timeout,
         "model_dir": resolve_config_path(base_dir, configured_model_dir),
     }
 

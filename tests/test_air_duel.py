@@ -42,7 +42,7 @@ def test_air_rejects_bad_actions_and_unsupported_mode():
 def test_air_released_model(monkeypatch):
     for key in ("_policy", "_model_dir", "_config"):
         monkeypatch.setattr(agent, key, getattr(agent, key))
-    folder = Path(__file__).resolve().parents[1] / "training" / "air"
+    folder = Path(__file__).resolve().parents[1] / "MammonRoulette" / "data" / "botModel"
     if not (folder / "air").is_file():
         pytest.skip("released Air model is not included in the source checkout")
     monkeypatch.setitem(app.config, "REGISTRY", AgentRegistry(str(folder)))

@@ -53,8 +53,11 @@ port = 8080
 timeout = 10
 
 [dir]
-botModelDir = plugin/data/MammonRoulette/botModel
+botModelDir = plugin/data/MammonRoulette/data/botModel
 ```
+
+`config.ini` 以及上述配置项均为必需。文件不存在、配置项缺失或值无效时，
+服务会报错并取消启动，不会使用默认值。
 
 命令行参数优先于 `config.ini`。部署后应将服务放在
 `plugin/data/MammonRoulette/MammonRouletteServer.exe`。
