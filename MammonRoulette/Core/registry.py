@@ -398,12 +398,18 @@ effectDef = effectReg.effectDef
 botDef = botReg.botDef
 
 
-def prop_can_use(msg_event, prop_name, target: str | None = None):
+def prop_can_use(msg_event, prop_name, target: str | None = None) -> bool:
     game_work = MR.Core.work.GameWork.from_event(msg_event)
+    prop = propReg.get(prop_name)
+    if prop is MR.Core.base.BaseProp or prop_name in game_work.props_banned:
+        return False
+    prop_cfg = MR.custom.dictPropCustom[msg_event.bot_hash].get(prop_name, {})
+    if not prop_cfg.get("allowed", prop.allowed) and prop_name not in game_work.props_allowed:
+        return False
     if target is None:
         target = game_work.shooter
     target = game_work.get_target(target)
-    return propReg.get(prop_name).can_use(msg_event, target)
+    return prop.can_use(msg_event, target)
 
 
 def bot_can_access(bot_model: str) -> bool:

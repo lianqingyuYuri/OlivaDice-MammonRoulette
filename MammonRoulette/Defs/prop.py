@@ -12,11 +12,11 @@ import random
 import string
 
 from .. import command
-from ..Core.base import BaseProp, BotAction
+from ..Core.base import BaseProp, BotAction, GameState
 from ..Core.hook import register_action_hook
 from ..Core.registry import effectReg, propDef, propReg
 from ..Core.work import GameWork
-from ..custom import dictModeCustom
+from ..custom import dictModeCustom, dictPropCustom
 
 
 # region 道具
@@ -501,14 +501,21 @@ class 金币(BaseProp):
     def purchase_prop(cls, msg_event, user_id, prop):
         """用金币购买道具；成功时返回 None，命令调用方负责 format_reply。"""
         game_work = GameWork.from_event(msg_event)
-        if not game_work.remove_prop(user_id, cls.name):
+        inventory = game_work.players[user_id]["props"]
+        if cls.name not in inventory:
             return msg_event.msg_format("strMrGamblerPropNone", {"tPropName": cls.name})
-        actual_prop = game_work.get_prop(user_id, prop)
-        if prop != actual_prop:
-            game_work.remove_prop(user_id, actual_prop)
-            game_work.get_prop(user_id, cls.name)
+        config = dictPropCustom[msg_event.bot_hash].get(prop, {})
+        prop_cls = propReg.get(prop)
+        if (
+            prop == cls.name
+            or prop_cls is BaseProp
+            or prop in game_work.props_banned
+            or (not config.get("allowed", prop_cls.allowed) and prop not in game_work.props_allowed)
+        ):
             game_work.upsert_info(msg_event.msg_format("strMrPropGold_3", {"tPropName": prop}))
             return
+        inventory.remove(cls.name)
+        inventory.append(prop)
         t_value = {
             "tGamblerName": game_work.get_name(user_id),
             "tPropName": prop,
@@ -524,13 +531,18 @@ class 金币(BaseProp):
         return
 
     @staticmethod
-    def enumerate(msg_event, state):
+    def enumerate(msg_event, state: GameState):
         if "金币" not in state.pl_self.props:
             return ()
-        candidates = set(state.props_pool) | set(state.props_allowed)
-        candidates -= set(state.props_banned)
-        candidates.discard("金币")
-        return tuple(("purchase", prop, -1) for prop in sorted(candidates))
+
+        props = dictPropCustom[msg_event.bot_hash]
+        return tuple(
+            ("purchase", prop, -1)
+            for prop in sorted(propReg.list())
+            if prop != "金币"
+            and prop not in state.props_banned
+            and (props.get(prop, {}).get("allowed", propReg.get(prop).allowed) or prop in state.props_allowed)
+        )
 
     @classmethod
     def execute(cls, msg_event, action):
@@ -640,11 +652,13 @@ class 烟花(BaseProp):
             if game_work.tmp[f"{pl}_old_hp"] != game_work.tmp[f"{pl}_new_hp"]
         ]
         situation_str = "\n".join(situation)
-        if not game_work.flag_over:
-            game_work.upsert_info(situation_str)
+        game_work.upsert_info(situation_str)
+        if not game_work.try_over():
             draws = prop_data["data"]["draws"]
             for pl in game_work.alive:
                 game_work.draw_prop(pl, draws)
+            if game_work.players[game_work.shooter]["is_dead"]:
+                game_work.done()
         return True
 
     @classmethod
@@ -670,13 +684,13 @@ class 烟花(BaseProp):
 
 
 # endregion
-@propDef(
-    helpDocDefault={"恶赌道具 和你爆了": "所有赌徒投掷d6, 点数最大者移除所有道具并受到 999伤害. 随即使用者受到 1点伤害."},
-    strCustomDefault={
-        "strMrPropBoom_Dice": ("和你爆了道具 骰子点数", "{tGamblerName}擲出[{tDice}]."),
-        "strMrPropBoom_1": ("和你爆了道具 使用成功", "骰聲迴響, {tAllGamblerDice}\n{tAllMaxDiceGambler}被炸飛了."),
-    },
-)
+# @propDef(
+#     helpDocDefault={"恶赌道具 和你爆了": "所有赌徒投掷d6, 点数最大者移除所有道具并受到 999伤害. 随即使用者受到 1点伤害."},
+#     strCustomDefault={
+#         "strMrPropBoom_Dice": ("和你爆了道具 骰子点数", "{tGamblerName}擲出[{tDice}]."),
+#         "strMrPropBoom_1": ("和你爆了道具 使用成功", "骰聲迴響, {tAllGamblerDice}\n{tAllMaxDiceGambler}被炸飛了."),
+#     },
+# )
 class 和你爆了(BaseProp):
     name = "和你爆了"
     allowed = False
@@ -701,10 +715,16 @@ class 和你爆了(BaseProp):
             "tAllMaxDiceGambler": link.join([game_work.get_name(pl) for pl in max_dice_pl]),
         }
         game_work.upsert_info(msg_event.msg_format("strMrPropBoom_1", t_value))
-        game_work.tmp["is_attack_me"] = True
+
+        user_id = game_work.shooter
+        game_work.tmp["is_check_over"] = False
         game_work.tmp["dmg_type"] = cls.name
         for pl in max_dice_pl:
             game_work.players[pl]["props"] = []
-            game_work.damage(pl, 999, game_work.shooter)
-        game_work.damage(game_work.shooter, 1, game_work.shooter)
-        return
+            game_work.tmp["is_attack_me"] = True
+            game_work.damage(pl, 999, user_id)
+        if not game_work.players[user_id]["is_dead"]:
+            game_work.damage(user_id, 1, user_id)
+        if not game_work.try_over():
+            game_work.done()
+        return True
