@@ -546,9 +546,9 @@ class GameWork:
                     {"tTargetName": pl_target["name"], "tSourceName": pl_source["name"]},
                 ),
             )
+        pl_target["is_dead"] = True
         if target == self.shooter:
             self.switch()
-        pl_target["is_dead"] = True
         self.handle_event(
             Moment.DEAD,
             target=target,
@@ -577,12 +577,13 @@ class GameWork:
             return
         shooter = self.shooter
         alive = self.alive
+        shooter = alive[(alive.index(shooter) + 1) % len(alive)]
         while True:
-            shooter = alive[(alive.index(shooter) + 1) % len(alive)]
             pl_shooter = self.players[shooter]
             pl_shooter["actions"] += 1
             if pl_shooter["actions"] > 0:
                 break
+            shooter = alive[(alive.index(shooter) + 1) % len(alive)]
         if self.shooter != shooter:
             self.shooter = shooter
             self.reply["below"]["show_shooter"] = True
