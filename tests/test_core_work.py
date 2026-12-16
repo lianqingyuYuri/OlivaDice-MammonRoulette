@@ -288,7 +288,7 @@ def test_damage_kill_and_over(roulette_db):
     assert game["over"] is True
 
 
-def test_damage_suicide_switch_and_over(roulette_db):
+def test_damage_suicide_and_over(roulette_db):
     game = build_game("经典")
     add_player(game, "u1", hp=1, actions=1)
     add_player(game, "u2", hp=4, actions=0)
@@ -299,7 +299,7 @@ def test_damage_suicide_switch_and_over(roulette_db):
     work.damage("u1", 1, "u1")
 
     assert game["data"]["players"]["u1"]["suicide"] is True
-    assert game["data"]["shooter"] == "u2"
+    assert game["data"]["shooter"] == "u1"
     assert game["data"]["order"] == ["u1", "u2"]
     assert game["data"]["players"]["u1"]["is_dead"] is True
     assert game["over"] is True
@@ -416,7 +416,7 @@ def test_try_over_when_already_over_and_tied(roulette_db):
     assert game["over"] is True
 
 
-def test_handle_event_unregisters_expired_effect():
+def test_handle_event_unregisters_expired_effect(roulette_db):
     game = build_game("经典")
     add_player(game, "u1", hp=4)
     game["data"]["players"]["u1"]["effects_event"]["束缚"] = {"stacks": 1, "expired": True}

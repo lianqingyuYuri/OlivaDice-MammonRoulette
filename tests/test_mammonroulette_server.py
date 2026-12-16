@@ -9,6 +9,7 @@ import pytest
 from bots.air import agent as air_agent
 from bots.air import duel, features
 from bots.air.policy import ActorCritic, greedy_action, load_policy, save_policy
+from bots.jade import agent as jade_agent
 from bots.registry import AgentRegistry
 import server as server_module
 from server import app, app_base_dir, read_config, resolve_config_path
@@ -142,17 +143,35 @@ def test_agent_save_is_noop_without_policy(tmp_path):
     assert not (tmp_path / "air").exists()
 
 
-def test_agent_registry_registers_air(tmp_path):
+@pytest.fixture
+def model_dir(tmp_path):
     save_policy(ActorCritic(), str(tmp_path / "air"), {"version": duel.VERSION, "props": duel.PROPS})
-    registry = AgentRegistry(model_dir=str(tmp_path))
-    assert registry.bot_models() == ["Air"]
+    model = Path(__file__).resolve().parents[1] / "MammonRoulette/data/botModel/jade"
+    (tmp_path / "jade").write_bytes(model.read_bytes())
+    return str(tmp_path)
+
+
+def test_agent_registry_registers_both_modules(model_dir):
+    registry = AgentRegistry(model_dir=model_dir)
+    assert registry.bot_models() == ["Air", "死玉"]
+    assert registry.agents == {"Air": air_agent, "死玉": jade_agent}
+    assert jade_agent._policy is not None
+    assert jade_agent._model_dir == model_dir
     index = registry.act({"bot_model": "Air", "state": make_state(), "actions": shoot_actions()})
     assert index == 0
 
 
-def test_agent_registry_rejects_unknown_bot(tmp_path):
+def test_registry_requires_jade_model(tmp_path, monkeypatch):
     save_policy(ActorCritic(), str(tmp_path / "air"), {"version": duel.VERSION, "props": duel.PROPS})
-    registry = AgentRegistry(model_dir=str(tmp_path))
+    monkeypatch.setattr(jade_agent, "_policy", jade_agent.GENERAL)
+    monkeypatch.setattr(jade_agent, "_model_dir", None)
+    with pytest.raises(FileNotFoundError, match="Jade model not found"):
+        AgentRegistry(model_dir=str(tmp_path))
+    assert jade_agent._policy is None
+
+
+def test_agent_registry_rejects_unknown_bot(model_dir):
+    registry = AgentRegistry(model_dir=model_dir)
     try:
         registry.act({"bot_model": "不存在", "state": make_state(), "actions": shoot_actions()})
     except KeyError as exc:
