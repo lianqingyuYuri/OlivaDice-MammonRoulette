@@ -184,7 +184,7 @@ class 金币(BaseMode):
     @classmethod
     def damage(cls, msg_event):
         game_work = GameWork.from_event(msg_event)
-        target, dmg = game_work.tmp["target"], game_work.modify["dmg"]
+        target, dmg = game_work.tmp["target"], game_work.tmp["dmg"]
         comp = game_work.modify.setdefault("金币", [])
         if target not in comp and game_work.players[target]["hp"] - dmg <= 2:
             t_value = {"tGamblerName": game_work.get_name(target)}
@@ -334,32 +334,32 @@ class 赌徒(BaseMode):
             game_work.upsert_info(msg_reply)
 
 
-@modeDef(
-    helpDocDefault={
-        "恶赌模式 大富翁": generate_helpdoc(
-            points=20,
-            hp_str="每名玩家 2hp.",
-            props_limit="∞",
-            props_pool=("锯子", "邀请函", "花生", "巧克力", "香烟", "放大镜", "扑克", "转盘", "牛奶"),
-            props_allowed=("和你爆了",),
-            props_banned=("手铐", "口红", "止疼药", "红牛"),
-            mechanisms=(
-                "游戏开始时, 所有玩家抽取 2 个道具",
-                "贷款: 玩家死亡时复活, 并失去半数金币",
-                "老虎机: 玩家复活时摇动老虎机, 有 1/6 概率中奖(1 枚金币), 若未中奖, 则本次奖励叠加到下次奖励中",
-                "掠夺: 击杀其他玩家时, 获得对方半数金币",
-                "每对其他玩家造成 1 点伤害, 获得 1 枚金币",
-                "率先持有 6 枚金币的玩家获胜",
-            ),
-        )
-    },
-    strCustomDefault={
-        "strMrModeMonopoly_1": ("大富翁模式 贷款机制回复词", "{tGamblerName}申請‘無償’救助[hp {tOldHp}->{tNewHp}]."),
-        "strMrModeMonopoly_2": ("大富翁模式 老虎机中奖回复词", "老虎機拉桿落下, [{jackpot}], {tGamblerName}贏得{gold}枚金幣."),
-        "strMrModeMonopoly_3": ("大富翁模式 老虎机未中奖回复词", "老虎機拉桿落下, [{jackpot}]."),
-        "strMrModeMonopoly_4": ("大富翁模式 掠夺机制回复词", "{tTargetName}拾取{tSourceName}的{tNum}枚金幣."),
-    },
-)
+# @modeDef(
+#     helpDocDefault={
+#         "恶赌模式 大富翁": generate_helpdoc(
+#             points=20,
+#             hp_str="每名玩家 2hp.",
+#             props_limit="∞",
+#             props_pool=("锯子", "邀请函", "花生", "巧克力", "香烟", "放大镜", "扑克", "转盘", "牛奶"),
+#             props_allowed=("和你爆了",),
+#             props_banned=("手铐", "口红", "止疼药", "红牛"),
+#             mechanisms=(
+#                 "游戏开始时, 所有玩家抽取 2 个道具",
+#                 "贷款: 玩家死亡时复活, 并失去半数金币",
+#                 "老虎机: 玩家复活时摇动老虎机, 有 1/6 概率中奖(1 枚金币), 若未中奖, 则本次奖励叠加到下次奖励中",
+#                 "掠夺: 击杀其他玩家时, 获得对方半数金币",
+#                 "每对其他玩家造成 1 点伤害, 获得 1 枚金币",
+#                 "率先持有 6 枚金币的玩家获胜",
+#             ),
+#         )
+#     },
+#     strCustomDefault={
+#         "strMrModeMonopoly_1": ("大富翁模式 贷款机制回复词", "{tGamblerName}申請‘無償’救助[hp {tOldHp}->{tNewHp}]."),
+#         "strMrModeMonopoly_2": ("大富翁模式 老虎机中奖回复词", "老虎機拉桿落下, [{jackpot}], {tGamblerName}贏得{gold}枚金幣."),
+#         "strMrModeMonopoly_3": ("大富翁模式 老虎机未中奖回复词", "老虎機拉桿落下, [{jackpot}]."),
+#         "strMrModeMonopoly_4": ("大富翁模式 掠夺机制回复词", "{tTargetName}拾取{tSourceName}的{tNum}枚金幣."),
+#     },
+# )
 class 大富翁(BaseMode):
     name = "大富翁"
 
@@ -409,7 +409,6 @@ class 大富翁(BaseMode):
         game_work = GameWork.from_event(msg_event)
         if not game_work.tmp["is_attack_me"]:
             game_work.draw_prop(game_work.tmp["source"], game_work.tmp["dmg"], ("金币",))
-            game_work.try_over()
 
     @classmethod
     def dead(cls, msg_event):
@@ -458,4 +457,3 @@ class 大富翁(BaseMode):
                 jackpot = random.choice(choices)
                 msg_reply = msg_event.msg_format("strMrModeMonopoly_3", {"jackpot": jackpot})
             game_work.upsert_info(msg_reply)
-            game_work.try_over()

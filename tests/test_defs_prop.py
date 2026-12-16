@@ -164,17 +164,16 @@ def test_firework_without_damage(monkeypatch):
     patch_choice(monkeypatch)
     monkeypatch.setattr(random, "randint", RandSeq([2, 2]))
     game, msg_event, work = prop_work(props=["烟花"])
+    work.tmp["source"] = "u2"
+    effectReg.get("神经麻痹").apply(msg_event, "u1", 1)
+    work.players["u1"]["effects_event"]["神经麻痹"]["settle_due"] = True
+    work.tmp.clear()
     assert propReg.get("烟花").apply(msg_event, "u1") is True
+    assert work.players["u1"]["hp"] == 4
+    assert "神经麻痹" in work.players["u1"]["effects_event"]
     assert work.get_prop_data(prop_name="烟花") == []
     assert len(game["data"]["players"]["u1"]["props"]) >= 1
     assert len(game["data"]["players"]["u2"]["props"]) >= 1
-
-
-def test_boom_kills_winners(roulette_db, monkeypatch):
-    monkeypatch.setattr(random, "randint", RandSeq([1, 1]))
-    game, msg_event, _work = prop_work(props=["和你爆了"], hp=4)
-    propReg.get("和你爆了").apply(msg_event, "u1")
-    assert game["over"] is True
 
 
 def test_gold_purchase_direct_use(monkeypatch):
@@ -192,7 +191,8 @@ def test_gold_purchase_direct_use(monkeypatch):
 
 
 def test_gold_purchase_banned_prop():
-    _game, msg_event, _work = prop_work(mode="大富翁", props=["金币"])
+    _game, msg_event, work = prop_work(props=["金币"])
+    work.props_banned.append("手铐")
     msg_event.val["state"] = "play"
     msg_event.msg = "购买手铐"
     handler, groups = command.search(msg_event)

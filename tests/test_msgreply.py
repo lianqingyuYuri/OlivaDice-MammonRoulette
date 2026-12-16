@@ -400,6 +400,15 @@ def test_situation_requires_started_game():
     msgReply.situation(plugin_event, None, make_msg_event(game=game, user_id="u1", state="play"), ())
     assert plugin_event.replies
 
+    # BOT 开局期间可能已结束对局，最后行动者不一定还在存活名单中。
+    game["over"] = True
+    for dead in (("u2",), ("u1",), ("u1", "u2")):
+        for uid, player in game["data"]["players"].items():
+            player["is_dead"] = uid in dead
+        plugin_event = FakePluginEvent()
+        msgReply.situation(plugin_event, None, make_msg_event(game=game), ())
+        assert not plugin_event.replies
+
 
 def test_situation_renders_props_and_effects():
     game = build_game("经典")

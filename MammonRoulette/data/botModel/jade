@@ -1,0 +1,14 @@
+{
+  "version": 2,
+  "bot_model": "死玉",
+  "hero_duel": {
+    "risk": 0.35,
+    "saw": 0.5,
+    "peanut": 0.5,
+    "invitation": 0.7,
+    "wheel": 0.65,
+    "scope": 0.6,
+    "danger_hp": 2,
+    "draw_bonus": 0.12
+  }
+}

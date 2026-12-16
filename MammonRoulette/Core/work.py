@@ -233,7 +233,7 @@ class GameWork:
                         )
                     }
                 )
-            if below["show_shooter"]:
+            if below["show_shooter"] and self.shooter in self.alive:
                 # 枪手
                 t_value.update(
                     {
@@ -329,13 +329,16 @@ class GameWork:
                 if effects_event[effect_name].get("expired", False):
                     self.unregister_effect_event(effect_name, target, 0)
         MR.Core.registry.modeReg.trigger(self.msg_event, moment)
+        if self.tmp.get("is_check_over", True):
+            self.try_over()
         return
 
     # endregion
     # region 道具
     def get_prop(self, user_id, prop):
         pl_props = self.players[user_id]["props"]
-        prop_allowed = MR.custom.dictPropCustom[self.msg_event.bot_hash][prop]["allowed"]
+        prop_cfg = MR.custom.dictPropCustom[self.msg_event.bot_hash].get(prop, {})
+        prop_allowed = prop_cfg.get("allowed", MR.Core.registry.propReg.get(prop).allowed)
         if self.props_limit > 0 and len(pl_props) >= self.props_limit:
             return None
         elif prop in self.props_banned or not prop_allowed and prop not in self.props_allowed:
@@ -445,6 +448,8 @@ class GameWork:
             dmg_type=self.tmp.get("dmg_type", ""),
             consume_action=self.tmp.get("consume_action", None),
         )
+        if self.flag_over:
+            return
         target, source, is_shoot_me, dmg, _dmg_type, consume_action = (
             self.tmp["target"],
             self.tmp["source"],
@@ -501,7 +506,7 @@ class GameWork:
             Moment.DAMAGE,
             target=target,
             source=source,
-            is_attack_me=self.tmp.get("is_attack_me", target == source),
+            is_attack_me=target == source,
             dmg=dmg,
             dmg_type=self.tmp.get("dmg_type", ""),
             is_check_dead=self.tmp.get("is_check_dead", True),
@@ -546,40 +551,35 @@ class GameWork:
                     {"tTargetName": pl_target["name"], "tSourceName": pl_source["name"]},
                 ),
             )
-        if target == self.shooter:
-            self.switch()
         pl_target["is_dead"] = True
-        self.handle_event(
-            Moment.DEAD,
-            target=target,
-            source=source,
-            is_attack_me=is_attack_me,
-            is_check_over=self.tmp.get("is_check_over", True),
-        )
-        is_check_over = self.tmp["is_check_over"]
-        if is_check_over:
-            self.try_over()
+        self.handle_event(Moment.DEAD, target=target, source=source, is_attack_me=is_attack_me)
         return
 
     def done(self):
         if self.flag_over:
             return
         self.handle_event(Moment.DONE, consume_action=self.tmp.get("consume_action", 0))
-        consume_action = self.tmp["consume_action"]
+        if self.flag_over:
+            return
+        consume_action = self.tmp.get("consume_action", 0)
         pl_shooter = self.players[self.shooter]
         pl_shooter["actions"] -= consume_action
-        if pl_shooter["actions"] < 1:
+        if pl_shooter["actions"] < 1 or pl_shooter["is_dead"]:
             self.switch()
         return
 
     def switch(self):
-        if self.flag_over:
+        if self.flag_over or not self.alive:
             return
+        order = self.order
         shooter = self.shooter
-        alive = self.alive
+        order_count = len(order)
         while True:
-            shooter = alive[(alive.index(shooter) + 1) % len(alive)]
+            shooter = order[(order.index(shooter) + 1) % order_count]
             pl_shooter = self.players[shooter]
+            # 跳过死亡玩家
+            if pl_shooter["is_dead"]:
+                continue
             pl_shooter["actions"] += 1
             if pl_shooter["actions"] > 0:
                 break

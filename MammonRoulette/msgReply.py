@@ -387,6 +387,8 @@ def surrender(plugin_event, Proc, msg_event, groups):
     game_work = GameWork.from_event(msg_event)
     game_work.players[user_id]["surrender"] = True
     game_work.dead(user_id, user_id)
+    if user_id == game_work.shooter:
+        game_work.done()
     msg_reply = game_work.format_reply()
     plugin_event.reply(msg_reply)
     return
@@ -395,7 +397,7 @@ def surrender(plugin_event, Proc, msg_event, groups):
 @command.msgRegex("^(?:局势|局勢)$", "局势 //查询当前游戏局势信息.")
 def situation(plugin_event, Proc, msg_event, groups):
     game = msg_event.val["game"]
-    if not game.get("start"):
+    if not game.get("start") or game.get("over"):
         return
     game_work = GameWork.from_event(msg_event)
     t_value = {}

@@ -1,12 +1,14 @@
 # -*- encoding: utf-8 -*-
 """行动钩子与购买动作补全测试。"""
 
+import pytest
 from fakes import add_player, build_game, msg_event_for
 
 from MammonRoulette.Core.base import BotAction, GameState, PlayerView
 from MammonRoulette.Core.hook import actionsHook, register_action_hook
 from MammonRoulette.Core.registry import botReg
 from MammonRoulette.Core.work import GameWork
+from MammonRoulette.custom import dictPropCustom
 from MammonRoulette.Defs.prop import 金币
 
 
@@ -67,17 +69,28 @@ def test_execute_purchase_consumes_gold(monkeypatch):
     assert work.get_prop_data(prop_name="锯子")
 
 
-def test_darwin_purchases_missing_handcuffs():
+@pytest.mark.parametrize("reset", [None, "allowed", "手铐"])
+def test_darwin_purchases_missing_handcuffs(monkeypatch, reset):
     game = build_game("勇者")
     add_player(game, "bot_1", name="BOT", hp=5, actions=1, bot_model="达尔文")
     add_player(game, "u2", name="敌人", hp=5, actions=0)
     game["data"]["players"]["bot_1"]["props"] = ["金币"]
     game["data"]["shooter"] = "bot_1"
     msg_event = msg_event_for(game)
-    state = GameWork.from_event(msg_event).get_state()
+    props = dictPropCustom[msg_event.bot_hash]
+    if reset == "allowed":
+        monkeypatch.delitem(props["手铐"], "allowed")
+    elif reset == "手铐":
+        monkeypatch.delitem(props, "手铐")
+    work = GameWork.from_event(msg_event)
+    state = work.get_state()
+    assert ("purchase", "手铐", -1) in state.legal_actions(msg_event)
     action = botReg.get("达尔文").decide(msg_event, state, {})
     assert action.type == "purchase"
     assert action.prop == "手铐"
+    金币.execute(msg_event, action)
+    assert work.players["bot_1"]["props"] == ["手铐"]
+    assert work.get_prop("u2", "手铐") == "手铐"
 
 
 def test_custom_action_hook_is_enumerated():
